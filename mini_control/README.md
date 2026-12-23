@@ -1,7 +1,7 @@
-# mini_control — 관제 판 / C의 추적 모듈
-- 팀장 고정: controller_node, mission_fsm, target_manager, goal_manager, adapters/nav2_client,
+# mini_control — 통합관제 및 목표 추적
+- 공통 통합 모듈: controller_node, mission_fsm, target_manager, goal_manager, adapters/nav2_client,
   velocity_arbiter, gate_math. ROS 연결과 상태/제어권 소유.
-- 팀원 C 수정 가능: ctrv.py의 MotionHistory, search_manager.py의 make_plan/coverage_rank,
+- 추적 알고리즘 개발 범위: ctrv.py의 MotionHistory, search_manager.py의 make_plan/coverage_rank,
   별도 추정 알고리즘/테스트. SearchManager lifecycle/tag/scan dwell은 고정.
 - 입력: 두 TargetObservation, map OccupancyGrid, map→base TF, Nav2 status.
 - 출력: TargetEstimate, MissionState, SearchState, ControlState, HealthState, NavigateToPose Goal.
@@ -15,10 +15,13 @@
 ./run.sh start
 ./run.sh stop
 ```
-팀장 부재 시 FSM 대신 담당 추적 함수 교체. docs/ARCHITECTURE.md와 TEAM_TASKS 참고.
+추적 알고리즘은 FSM 및 제어권 계약을 유지한 상태에서 독립적으로 교체·검증한다. docs/ARCHITECTURE.md와 TEAM_TASKS.md 참고.
 
 ## V3 experiment recorder
 mini_experiment_recorder auto-starts in control/fake, reads states/observations/diagnostics, writes
 experiments/runs unique CSV + trials.json. No motion publisher or raw video subscription.
 Controller timer and Nav2 action events instrumented. run_kind:=real explicit for verified hardware,
 default unclassified. record:=false only explicit non-evaluation use. See experiments/README.md.
+
+## 공통 연동 계약
+FSM, 노드 연결 및 각 상태 토픽은 [시스템 README](../README.md#architecture)와 [상세 ROS 계약](../docs/ROS_CONTRACT.md)을 따른다.

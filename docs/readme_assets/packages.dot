@@ -1,0 +1,14 @@
+digraph G {
+ graph [rankdir=TB, bgcolor="#f8fafc", pad=0.3, nodesep=0.35, ranksep=0.5, fontname="DejaVu Sans", label="PACKAGE ARCHITECTURE  |  8 ROS 2 packages", labelloc=t, fontsize=22, fontcolor="#14253b"];
+ node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=13, color="#94a3b8", fillcolor="#ffffff", fontcolor="#14253b", margin="0.19,0.14"];
+ edge [color="#64748b", arrowsize=0.7, fontname="DejaVu Sans", fontsize=10];
+ bring [label="mini_bringup\nLaunch / system.yaml / search.yaml", fillcolor="#dbeafe", color="#2563eb"];
+ {rank=same; vis [label="mini_vision\nGlobal & local detector"]; con [label="mini_control\nFSM / estimation / gate / recorder", fillcolor="#dcfce7", color="#16a34a"]; nav [label="mini_navigation\nNav2 integration / local follow"]; gui [label="mini_gui\nDashboard / map markers"]; fake [label="mini_fake\nSynthetic map / vision / Nav2"];}
+ bring -> {vis con nav gui fake} [label="launch"];
+ con -> nav [label="package dependency", style=dashed, constraint=false];
+ common [label="mini_common\nGeometry / freshness / config / grid / metrics", fillcolor="#e0f2fe"];
+ intf [label="mini_interfaces\n7 messages + 1 service + 1 reserved action", fillcolor="#fef3c7", color="#d97706"];
+ {vis con nav gui fake} -> common;
+ {vis con nav gui fake} -> intf [style=dashed];
+ common -> intf;
+}

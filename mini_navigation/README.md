@@ -1,4 +1,4 @@
-# mini_navigation — 팀원 B (Nav2/Follow)
+# mini_navigation — Nav2 및 거리 기반 추종 제어
 1. 실제 SLAM map 저장, AMCL/TF 확인. 검증된 Nav2 설정을 config/launch에 넣는다.
 2. 실제 Action /robot6/navigate_to_pose 및 /robot6/map은 현장 확인 후 공통 YAML 반영.
 3. Nav2 최종 속도 /mini/cmd_vel/nav2로 remap. 다른 노드 실물 cmd_vel 직접 publish 금지.
@@ -12,7 +12,7 @@ ros2 action list -t
 ros2 topic info -v /mini/cmd_vel/nav2
 ros2 topic info -v /robot6/cmd_vel
 ```
-팀원 B는 접근/스캔 pose 실행/연속 추종을 담당하며 탐색 순위·FSM·CTRV 새 구현 금지.
+주행 모듈은 접근·스캔 pose 실행·연속 추종을 담당한다. 탐색 순위, FSM, CTRV는 mini_control의 계약을 사용한다.
 실제 Nav2 launch/config 및 remap은 현장 팀 확인 필요. 기본 안전 및 costmap 유지.
 
 ## V3 validation evidence
@@ -20,3 +20,6 @@ Adapter records Nav2 request/terminal/cancel. Recorder receives nav/follow/final
 Keep common topics/config unchanged; actual hardware type verified. During actual scenario save
 RUN_RECORD path/trial label, profile and launch log. Action success not full task success;
 physically inspect motion and safety.
+
+## 공통 연동 계약
+Nav2 action, Follow 명령 및 제어권 전환은 [ROS 인터페이스 2절 및 4절](../docs/ROS_CONTRACT.md)을 따른다.

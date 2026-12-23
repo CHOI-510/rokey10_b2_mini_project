@@ -1,4 +1,4 @@
-# 팀원별 개발 계약 — 협동 1차 방식
+# 모듈별 개발 계약 및 인터페이스 관리
 
 공통 담당자가 mini_interfaces, mini_common, mini_control, mini_bringup을 관리한다.
 팀원들은 아래 지정 파일의 내부 구현만 교체한다. 토픽/타입/단위/프레임을 변경해야 하면
@@ -9,7 +9,7 @@
 | A 양쪽 비전/좌표 | mini_vision/global_detector.py, homography.py, local_detector.py, maps/lab 보정 파일 | 웹캠 map + OAK-D base 좌표, 미검출과 invalid 구분 |
 | B SLAM/Nav2/Follow | mini_navigation/config, launch, follow_math.py, follow_controller.py, maps/lab SLAM 지도 | map/TF, action, remap, 접근·scan pose·추종 실물 확인 |
 | C 추적/예측/탐색 | mini_control/ctrv.py, search_manager.py의 make_plan/coverage_rank | CV/CTRV 위치 예측, waypoint 순위 비교; 제어권이나 FSM 수정 금지 |
-| 팀장 (판 구축) | mini_interfaces, mini_common, controller_node, mission_fsm, goal_manager, adapter, velocity_arbiter, mini_bringup, mini_fake, mini_gui | 계약과 제어권 고정, 회귀 및 통합 |
+| 시스템 통합 | mini_interfaces, mini_common, controller_node, mission_fsm, goal_manager, adapter, velocity_arbiter, mini_bringup, mini_fake, mini_gui | 계약과 제어권 고정, 회귀 및 통합 |
 
 ## 항상 공통 준수
 - class_name=rc_car, target_id=rc_car_1. dummy는 검출될 수 있으나 추종 대상 아님.
@@ -29,7 +29,7 @@
 
 ## 붙이기 순서
 1. 공통 브랜치에서 ./run.sh build 및 test (Python 독립).
-2. feature/vision-coordinate, feature/navigation-follow, feature/target-tracking 분리.
+2. feat/vision, feat/navigation, feat/tracking, feat/integration 브랜치 분리.
 3. own module + own test만 변경. Fake 인터페이스 형식을 그대로 준수한다.
 4. 통합 담당자가 하나씩 대체. 두 카메라, Nav2를 동시에 갈아끼우지 않는다.
 5. 재검증 후 merge. 실제 장비는 한 번에 한 테스트, 정지 조작 담당자 배치.

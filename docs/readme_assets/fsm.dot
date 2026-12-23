@@ -1,0 +1,25 @@
+digraph G {
+ graph [rankdir=TB,bgcolor="#f8fafc",pad=0.25,nodesep=0.30,ranksep=0.42,fontname="DejaVu Sans",label="MISSION FLOW  |  Re-evaluate at 10 Hz",labelloc=t,fontsize=20,fontcolor="#14253b"];
+ node [shape=box,style="rounded,filled",fontname="DejaVu Sans",fontsize=12,color="#94a3b8",fillcolor="white",fontcolor="#14253b",margin="0.15,0.10"];
+ edge [color="#64748b",arrowsize=0.7,fontname="DejaVu Sans",fontsize=10,fontcolor="#334155"];
+ idle [label="IDLE / HOLD"]; eval [shape=diamond,label="Stable metric\ntarget available?",fillcolor="#e0f2fe"];
+ idle->eval [label="START"];
+ route [shape=diamond,label="Map / TF ready +\nreachable stand-off?"]; neg [shape=diamond,label="Fresh local\nnegative?"];
+ eval->route [label="yes"];eval->neg [label="no"];
+ wait [label="WAIT_* / VERIFY_TARGET\nHOLD; evaluate next tick",fillcolor="#fef3c7"];
+ route->wait [label="not ready"];neg->wait [label="no / uncertain"];
+ decision [shape=diamond,label="At distance and LOS?\nOtherwise choose safe mode"];
+ route->decision [label="yes"];
+ {rank=same; hold [label="HOLD_DISTANCE",fillcolor="#dcfce7"];local [label="LOCAL_FOLLOW\nFOLLOW",fillcolor="#dcfce7"];global [label="GLOBAL_APPROACH\nNAV2",fillcolor="#dbeafe"];}
+ decision->hold [label="at distance"];decision->local [label="clear local aisle"];decision->global [label="global / blocked local"];
+ lost [label="TARGET_LOST if previously seen\nSEARCH_PLAN: visibility + prediction",fillcolor="#fef3c7"];
+ neg->lost [label="yes; map / TF / Nav2 ready"];
+ wp [label="SEARCH_WAYPOINT\nNAV2: validated (x, y, yaw)",fillcolor="#dbeafe"];
+ scan [label="SEARCH_SCAN / HOLD\n2 s dwell + 2 new negative frames"];
+ end [label="SEARCH_EXHAUSTED / HOLD\nFinite pose list or 180 s"];
+ lost->wp [label="reachable pose"];lost->end [label="empty list"];wp->scan [label="success"];scan->wp [label="next heading"];wp->wp [label="failed: next pose"];scan->end [label="complete / timeout"];wp->end [label="timeout"];
+ resume [label="Re-evaluate on fresh target;\nCancel active Nav2 goal before FOLLOW",fillcolor="#dcfce7"];
+ scan->resume [style=dashed];wp->resume [style=dashed];end->resume [style=dashed];hold->resume [style=dashed];local->resume [style=dashed];global->resume [style=dashed];
+ fault [label="STOP / FAULT overrides all states\nCancel Nav2 + HOLD / zero",fillcolor="#fee2e2",color="#dc2626"];
+ resume->fault [style=dashed,label="override"];
+}

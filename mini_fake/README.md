@@ -15,3 +15,6 @@ partition_global: 웹캠만 보임 / partition_loss: RC카가 칸막이 돌아 �
 동작 예측 검증: tests/test_partition.py. ROS Action runtime 미검증, 실제 Nav2 시뮬레이터 아님.
 V3 recorder default ON. RuntimeMetric synthetic_target_truth is explicitly fake-only, not real
 ground truth or inference FPS. Repeated START/STOP yields unique trials.
+
+## 공통 연동 계약
+실물과 Fake 인터페이스의 구분: [ROS 계약](../docs/ROS_CONTRACT.md). 시나리오와 동작 흐름: [전체 README](../README.md#architecture).
