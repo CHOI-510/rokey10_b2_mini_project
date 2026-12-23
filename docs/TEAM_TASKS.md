@@ -52,8 +52,8 @@
 - 별도 search FSM/CTRV 구현 금지. C는 탐색점 순위, B는 관제가 보낸 pose 실행만.
 
 ## C — RC카 상태 추적 / 예측 / 탐색 전략 (제어권 아님)
-- 수정: mini_control/mini_control/ctrv.py; search_manager.py 중 make_plan/coverage_rank.
-  new standalone pure algorithm module/test는 자기 브랜치에 추가 가능. controller_node.py,
+- 수정: mini_tracking/mini_tracking/ctrv.py, search_strategy.py; 독립 알고리즘 및 테스트.
+  new standalone pure algorithm module/test within mini_tracking는 자기 브랜치에 추가 가능. controller_node.py,
   MissionFSM, SearchManager generation/arrived/goal lifecycle, Nav2Client, arbiter 직접 수정 금지.
 - 입력: A의 map 위치 또는 획득 시각 TF 기반 map 변환된 local 이력
   (t sec, x/y m, source). camera source 전환의 좌표 점프/잘못된 관측 제외.
@@ -61,7 +61,7 @@
   predict(now)->None 또는 (x,y) 계약 유지. 1점 마지막 위치, 2점 CV, 3점 이상 충분한 이동/회전 정보가 있을 때 CTRV (그 외 CV).
   필요시 이동 평균/Kalman 비교. 짧은 예측 horizon, 만료 TTL, 물리 속도 상한 유지.
 - 기존 기본 구현을 그대로 쓰고 비교 테스트부터 가능. RC카 처음 안 보이는 경우 이력 없음이 정상.
-- Search make_plan(cfg,robot,prediction,global_negative,grid) -> list[ScanPose].
+- mini_tracking.search_strategy.make_plan(cfg,robot,prediction,global_negative,grid) -> list[ScanPose].
   각 ScanPose(waypoint_id, zone, goal=(map x,y,yaw rad)); 위험/미검증 점 생성 금지.
   카메라 유효 negative + 실제 검증 사각지대 → blind 먼저, 예측 근접/경로 거리 비교.
   Waypoint 좌표/heading은 A,B가 실제 맵/시야 검증한 목록만 쓰며 C가 현장과 함께 선택.
@@ -71,7 +71,7 @@
   추적 알고리즘 비교는 기존 baseline을 기준으로 수행한다.
 
 ## 시스템 통합 및 공통 모듈 관리
-- mini_interfaces, mini_common, mini_control FSM/controller/goal/Nav2 adapter/gate,
+- mini_interfaces, mini_common, mini_control FSM/controller/goal/SearchManager/Nav2 adapter/gate,
   mini_bringup/, 루트 run.sh, mini_fake, mini_gui. 기존 공통 인터페이스 호환 유지.
 - 실제 지도, 보정값, Waypoint, topic 및 QoS는 팀원 A/B/C가 같은 yaml을 공유하며 값만 채움.
 - team test 순서: stationary local → stationary global behind partition → both hidden scan

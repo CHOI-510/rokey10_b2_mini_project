@@ -41,6 +41,9 @@ Do not infer moving from state alone. Search does not publish a separate velocit
 | Search exhausted or timed out | finite scan list / deadline | SEARCH_EXHAUSTED/HOLD |
 | Valid new target | exhausted or HOLD_DISTANCE | resume approach/follow |
 
+### Tracking library and control boundary
+mini_control calls mini_tracking.ctrv.MotionHistory and mini_tracking.search_strategy.make_plan in-process. The tracking package is a pure algorithm library, not an ROS node. SearchManager retains lifecycle/tags/dwell and FSM retains goal ownership. Existing ROS interfaces and launch roles are unchanged. See ../mini_tracking/README.md for Python API.
+
 ### Map and search
 StaticGrid uses origin pose, resolution and data; unknown/outside/occupied blocked. It checks
 inflated cell candidates, four-connected reachability/path distance, line of sight. Nav2 is

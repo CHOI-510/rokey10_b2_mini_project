@@ -38,3 +38,8 @@ Local hook unimplemented: unavailable event and no fake valid observation. ROS m
 actual action cancellation and physical motion tests MUST be run on Jazzy. Unit checks unique
 folders, repeated trial, interrupted trial, unassessed outcome, duration, distinct observation MAE,
 missing values, ongoing checkpoint. Fake/real success rates remain separated.
+
+## mini_tracking 패키지 분리 회귀
+- ./run.sh test: 기존 tests 유지 + tracking 독립 import, 호환 import, 후보 순위 및 package dependency 확인.
+- Jazzy: ./run.sh build; source install/setup.bash; ros2 pkg prefix mini_tracking; ./run.sh fake scenario:=partition_hidden. 기존 controller/Follow/arbiter/Recorder 및 START/STOP 사용.
+- 실제 장치, map, 각 카메라, Nav2는 별도 검증. 확률 분포/동적 재순위는 후속 전략 개발 범위.

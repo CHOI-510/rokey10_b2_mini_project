@@ -1,8 +1,7 @@
-# mini_control — 통합관제 및 목표 추적
+# mini_control — 통합관제 및 제어권 관리
 - 공통 통합 모듈: controller_node, mission_fsm, target_manager, goal_manager, adapters/nav2_client,
   velocity_arbiter, gate_math. ROS 연결과 상태/제어권 소유.
-- 추적 알고리즘 개발 범위: ctrv.py의 MotionHistory, search_manager.py의 make_plan/coverage_rank,
-  별도 추정 알고리즘/테스트. SearchManager lifecycle/tag/scan dwell은 고정.
+- 추적 알고리즘은 [mini_tracking](../mini_tracking/README.md)으로 분리. controller는 MotionHistory를, SearchManager는 순위 계산 함수를 호출한다. SearchManager lifecycle/tag/scan dwell 및 제어권은 기존 그대로.
 - 입력: 두 TargetObservation, map OccupancyGrid, map→base TF, Nav2 status.
 - 출력: TargetEstimate, MissionState, SearchState, ControlState, HealthState, NavigateToPose Goal.
 - CTRV: add(t,x,y,source), estimate(now), predict(now). 기존 signature 유지, 위치 힌트만 반환.

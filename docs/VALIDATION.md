@@ -33,3 +33,10 @@
 ## Documentation review
 - Documentation revisions preserve executable code, interfaces and configuration byte-for-byte.
 - Regression test: 65/65 PASS after documentation review.
+
+## mini_tracking 패키지 분리 회귀
+- `./run.sh test`: **70/70 PASS** (기존 65개 + 독립 package/API 회귀 5개).
+- 기존 CTRV 파일과 탐색 전략 함수 본문, SearchManager lifecycle, FSM, Nav2 adapter, gate, ROS IDL 및 YAML 보존. 기존 Python import 경로는 호환 모듈로 제공.
+- 로컬 테스트 증적: experiments/unit_tests/20261223T091948_unit_ae492a86/{test.log,summary.json}. 해당 실행은 오프라인 작업본에서 수행; 원격 CI 결과 아님.
+- Jazzy 빌드, 생성 인터페이스 호환, ROS Fake 런타임 및 실물 센서/주행: **NOT RUN** (ROS 2 Jazzy 설치 없음). 현장 재현: `./run.sh build`, `./run.sh fake scenario:=partition_hidden`.
+- 확률 분포 및 스캔 후 동적 재순위는 후속 구현 범위. 분리 PR에서는 기존 탐색 알고리즘을 변경하지 않음.
