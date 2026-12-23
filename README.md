@@ -23,16 +23,23 @@ Nav2의 기본 costmap 및 로봇 기본 안전 기능은 유지한다.
 ## 1. 모듈별 개발 책임 및 인터페이스
 | 역할 | 주 작업 파일 | 결과물/연결 |
 |---|---|---|
-| 시스템 통합 및 관제 | mini_interfaces, mini_common, mini_control/mini_control/ 내 controller_node.py, mission_fsm.py, goal_manager.py, adapters/, velocity_arbiter.py, mini_bringup, mini_fake, mini_gui | 공통 계약·FSM·제어권·Fake·통합 테스트를 먼저 고정 |
+| D — 시스템 통합 및 관제 | mini_interfaces, mini_common, mini_control/mini_control/ 내 controller_node.py, mission_fsm.py, goal_manager.py, adapters/, velocity_arbiter.py, mini_bringup, mini_fake, mini_gui | 공통 계약·FSM·제어권·Fake·통합 테스트를 먼저 고정 |
 | A — 비전 및 좌표 변환 | mini_vision/mini_vision/ 내 global_detector.py, local_detector.py, homography.py, maps/lab 보정 파일 | 웹캠 YOLO + Homography → map 관측 / OAK-D YOLO + Depth/TF → base 관측 |
 | B — SLAM·Nav2·주행 제어 | mini_navigation/launch/, config/, mini_navigation/mini_navigation/ 내 follow_math.py, follow_controller.py, 실제 map | SLAM·AMCL·Nav2 action·속도 remap, 접근·탐색 pose 실행·거리/각도 추종 |
 | C — 상태 추적·예측·탐색 | mini_tracking/mini_tracking/ 내 ctrv.py, search_strategy.py의 make_plan/coverage_rank + 담당 실험 | 관측 이력→CV/CTRV, 예측 검증, 탐색 waypoint 순위와 스캔 heading 제안 |
+
+Following(follow_controller.py, follow_math.py)은 B 기본 배정이며 Tracking 담당이 함께 맡을 수 있다. 파일 위치는 mini_navigation으로 유지한다.
 
 비전 모듈은 대상 검출 및 좌표 변환, 주행 모듈은 접근·스캔·연속 추종, 추적 모듈은
 상태 추정 및 탐색 우선순위를 담당한다. 시스템 통합 모듈의 FSM이 각 모듈의 실행 순서와
 제어권을 관리한다. 알고리즘 모듈은 공통 인터페이스를 준수하며 독립적으로 검증한다.
 CTRV는 위치 가설과 탐색 우선순위를 제공하며 모터 제어권은 갖지 않는다.
 공통 파일 및 인터페이스 변경은 별도 리뷰를 거쳐 적용한다.
+**공통 설정 SSOT:** 여러 모듈이 쓰는 값(토픽, frame, target, 모델/카메라 경로, 추종 거리, 속도 상한, TTL, 탐색·예측)은
+[system.yaml](mini_bringup/config/system.yaml)과 [search.yaml](mini_bringup/config/search.yaml)에만 정의하고, launch의
+`config_file`/`search_file` 파라미터와 `mini_common.config`로 읽는다. 코드·다른 YAML·launch에 중복 정의하거나 하드코딩하지 않는다.
+키 위치와 추가/변경 절차는 [공통 설정 키 맵](docs/TEAM_CONTRACT.md#공통-설정-키-맵)과 [AGENTS.md](AGENTS.md)를 따른다.
+
 상세 계약: [개발 계약](docs/TEAM_CONTRACT.md), [모듈별 구현·합격 기준](docs/TEAM_TASKS.md), 각 패키지 README. 브랜치: feat/vision, feat/navigation, feat/tracking, feat/integration. 공통 계약은 별도 리뷰 없이 변경하지 않는다.
 
 <a id="architecture"></a>
@@ -547,7 +554,7 @@ CSV 원본 수정 금지. measured/predicted/synthetic/physical 구분.
 | [ARCHITECTURE.md](docs/ARCHITECTURE.md) | FSM 전이와 정적 지도 탐색 조건 |
 | [ROS_CONTRACT.md](docs/ROS_CONTRACT.md) | node/topic/service/action ledger, 모든 IDL, 필드/단위/QoS |
 | [TEAM_TASKS.md](docs/TEAM_TASKS.md) | 모듈별 구현 범위 및 검증 기준 |
-| [TEAM_CONTRACT.md](docs/TEAM_CONTRACT.md) | 공통 인터페이스 변경 및 Git 작업 규칙 |
+| [TEAM_CONTRACT.md](docs/TEAM_CONTRACT.md) | 담당 범위, 공통 설정 SSOT 키 맵, 인터페이스 변경 및 Git 작업 규칙 |
 | [MODEL_RUNTIME.md](docs/MODEL_RUNTIME.md) | YOLO 모델 준비 및 런타임 |
 | [VISION_NETWORK.md](docs/VISION_NETWORK.md) | 영상 FPS, Wi-Fi, GPU 계측 |
 | [TEST_PLAN.md](docs/TEST_PLAN.md) · [VALIDATION.md](docs/VALIDATION.md) | 테스트 시나리오 및 검증 결과 |

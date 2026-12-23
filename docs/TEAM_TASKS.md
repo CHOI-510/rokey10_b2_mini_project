@@ -17,9 +17,22 @@
 | A | 두 카메라 모델 추론 및 좌표변환 | feat/vision |
 | B — 주행 제어 | SLAM/Nav2·접근·재탐색 스캔 주행·Follow | feat/navigation |
 | C | RC카 추적 상태 추정, CTRV, 유실 시 탐색 우선순위 | feat/tracking |
-| 시스템 통합 | interface/FSM/제어권/bringup/fake/GUI 및 기본 구현 | feat/integration |
+| Following (B 또는 C) | follow_controller.py/follow_math.py 로컬 거리·방향 추종 | 배정 담당 브랜치 |
+| D — 관제·통합 | interface/FSM/제어권/bringup/fake/GUI 및 기본 구현 | feat/integration |
+
+## 공통 설정 참조 (모든 담당)
+- 공통 값은 mini_bringup/config/system.yaml, search.yaml에서만 읽는다. 키 위치는
+  [TEAM_CONTRACT.md 공통 설정 키 맵](TEAM_CONTRACT.md#공통-설정-키-맵).
+- 예: 추종 목표 거리를 바꾸려면 follow 코드가 아니라 `tracking.desired_distance_m`을 바꾸고,
+  이 값을 쓰는 Follow, FSM 접근 HOLD, GUI/평가 코드 영향을 PR에 기록하며 D 리뷰를 받는다.
+- 기존 키가 없을 때만 키를 추가(이름·자료형·단위·의미·기본값·사용 패키지 기록). 모듈 내부 튜닝값은 공통화하지 않는다.
+- 다른 모듈의 하드코딩을 발견하면 위치와 권장 수정만 기록하고 별도 fix PR로 분리한다.
 
 ## A — 두 카메라 검출/좌표 변환
+- 주 작업 영역: mini_vision. 고정 웹캠/OAK-D 모델 학습·추론, YOLO 검출, RGB-Depth 동기화와 거리 측정,
+  Homography/카메라 좌표 변환, 위치·거리·방향·confidence 계산. RTX 4070 노트북은 USB 웹캠으로 global,
+  RTX 3060 노트북은 TurtleBot4 OAK-D 영상을 받아 local 비전을 실행한다. Nav2 goal, cmd_vel 발행 금지.
+- 공통 키: `vision.*`, `topics.global_observation/local_observation`, `frames.*`, `target_id`, `tracking.global/local.*`.
 - 수정: mini_vision/mini_vision/global_detector.py, homography.py, local_detector.py;
   maps/lab/webcam_calibration.yaml, calibration_points.csv.
 - 학습: models/global/best.pt, models/local/best.pt. 각자 모델.names에 rc_car와 dummy 확인.
@@ -38,6 +51,10 @@
 - C가 모델 결과 검수/실행 성능 측정을 도울 수 있으나 A 파일 동시 편집 금지.
 
 ## B — SLAM / Nav2 / 주행 추종
+- 주 작업 영역: mini_navigation. SLAM 지도, Odometry/LiDAR/IMU 확인, AMCL, map→odom→base_link TF 검증,
+  Nav2 경로/costmap, 관제 지정 목표까지 이동. TurtleBot4/ROS 2 기존 SLAM·AMCL·EKF·Nav2를 재구현하지 않는다.
+- Following(follow_controller.py, follow_math.py)은 B 기본 배정이며, Tracking 담당이 함께 맡으면 C가 수정한다. 위치는 유지.
+- 공통 키: `topics.nav_action/nav_cmd/follow_cmd/map/mode`, `frames.*`, `planning.*`, `tracking.desired_distance_m` 등 추종·속도·TTL 키.
 - 수정: mini_navigation/config, launch, follow_math.py, follow_controller.py;
   maps/lab/map.yaml + map.pgm. search.yaml에 실측 waypoint/heading 입력 (A/C와 합의).
 - 입력: LiDAR/odom/TF, map 및 controller의 NavigateToPose Goal, 로컬 관측 및 ControlState.
@@ -52,6 +69,8 @@
 - 별도 search FSM/CTRV 구현 금지. C는 탐색점 순위, B는 관제가 보낸 pose 실행만.
 
 ## C — RC카 상태 추적 / 예측 / 탐색 전략 (제어권 아님)
+- 주 작업 영역: mini_tracking. 위치·이동 이력, 속도·방향 추정, CV/CTRV 예측, 유실 시 재탐색 후보와 waypoint 우선순위.
+- 공통 키: search.yaml `prediction_horizon_sec`, `max_target_speed_mps`, `history_max_age_sec`, `waypoints`, `webcam_*`, `scan_headings_deg`.
 - 수정: mini_tracking/mini_tracking/ctrv.py, search_strategy.py; 독립 알고리즘 및 테스트.
   new standalone pure algorithm module/test within mini_tracking는 자기 브랜치에 추가 가능. controller_node.py,
   MissionFSM, SearchManager generation/arrived/goal lifecycle, Nav2Client, arbiter 직접 수정 금지.
@@ -70,7 +89,10 @@
 - 비전 및 추적 모듈의 경계는 샘플 영상의 검출 결과와 프레임 주기로 검증한다.
   추적 알고리즘 비교는 기존 baseline을 기준으로 수행한다.
 
-## 시스템 통합 및 공통 모듈 관리
+## D — 시스템 통합 및 공통 모듈 관리
+- 주 작업 영역: mini_control, mini_common, mini_interfaces, mini_bringup, mini_fake, mini_gui.
+  FSM, 모듈 간 데이터/실행 순서, 접근 목표점, 탐색·재탐색 실행, Nav2/Following 제어권 전환, velocity arbiter,
+  START/STOP·안전 정지, GUI·모니터링, 실험 기록, 통합 launch, Fake/Real 통합 검증. 공통 설정 키 추가·변경 리뷰.
 - mini_interfaces, mini_common, mini_control FSM/controller/goal/SearchManager/Nav2 adapter/gate,
   mini_bringup/, 루트 run.sh, mini_fake, mini_gui. 기존 공통 인터페이스 호환 유지.
 - 실제 지도, 보정값, Waypoint, topic 및 QoS는 팀원 A/B/C가 같은 yaml을 공유하며 값만 채움.
