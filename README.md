@@ -13,7 +13,7 @@
 <a id="overview"></a>
 ## 0. 목표와 실제 환경
 외곽 및 내부 판지 칸막이가 있는 실험 공간에서 왼쪽 TurtleBot4가 벽 반대편 RC카를 찾아
-목표 거리까지 접근하고, RC카가 움직이면 다시 따라가는 프로젝트다. 외부 고정 웹캠과
+목표 거리까지 접근하고, RC카가 움직이면 다시 따라가는 프로젝트다. 현재 기본 제어는 목표보다 가까운 대상에서 후진해 거리를 복원하지 않고 정지한다. 외부 고정 웹캠과
 로봇 OAK-D 모델은 각각 학습/검출한다. RC카만 추적하며 dummy는 오검출 방지 클래스다.
 별도 동적 장애물 회피 및 RMF는 범위 외지만 **실제 칸막이는 SLAM 정적 점유 지도에 포함**하고
 Nav2의 기본 costmap 및 로봇 기본 안전 기능은 유지한다.
@@ -23,10 +23,10 @@ Nav2의 기본 costmap 및 로봇 기본 안전 기능은 유지한다.
 ## 1. 모듈별 개발 책임 및 인터페이스
 | 역할 | 주 작업 파일 | 결과물/연결 |
 |---|---|---|
-| 시스템 통합 및 관제 | mini_interfaces, mini_common, mini_control/controller_node.py, mission_fsm.py, goal_manager.py, adapters, velocity_arbiter, mini_bringup, mini_fake, mini_gui | 공통 계약·FSM·제어권·Fake·통합 테스트를 먼저 고정 |
-| A — 비전 및 좌표 변환 | mini_vision/global_detector.py, local_detector.py, homography.py, maps/lab 보정 파일 | 웹캠 YOLO + Homography → map 관측 / OAK-D YOLO + Depth/TF → base 관측 |
-| B — SLAM·Nav2·주행 제어 | mini_navigation/launch, config, follow_math.py, follow_controller.py, 실제 map | SLAM·AMCL·Nav2 action·속도 remap, 접근·탐색 pose 실행·거리/각도 추종 |
-| C — 상태 추적·예측·탐색 | mini_control/ctrv.py, search_manager.py의 make_plan/coverage_rank + 담당 실험 | 관측 이력→CV/CTRV, 예측 검증, 탐색 waypoint 순위와 스캔 heading 제안 |
+| 시스템 통합 및 관제 | mini_interfaces, mini_common, mini_control/mini_control/ 내 controller_node.py, mission_fsm.py, goal_manager.py, adapters/, velocity_arbiter.py, mini_bringup, mini_fake, mini_gui | 공통 계약·FSM·제어권·Fake·통합 테스트를 먼저 고정 |
+| A — 비전 및 좌표 변환 | mini_vision/mini_vision/ 내 global_detector.py, local_detector.py, homography.py, maps/lab 보정 파일 | 웹캠 YOLO + Homography → map 관측 / OAK-D YOLO + Depth/TF → base 관측 |
+| B — SLAM·Nav2·주행 제어 | mini_navigation/launch/, config/, mini_navigation/mini_navigation/ 내 follow_math.py, follow_controller.py, 실제 map | SLAM·AMCL·Nav2 action·속도 remap, 접근·탐색 pose 실행·거리/각도 추종 |
+| C — 상태 추적·예측·탐색 | mini_control/mini_control/ 내 ctrv.py, search_manager.py의 make_plan/coverage_rank + 담당 실험 | 관측 이력→CV/CTRV, 예측 검증, 탐색 waypoint 순위와 스캔 heading 제안 |
 
 비전 모듈은 대상 검출 및 좌표 변환, 주행 모듈은 접근·스캔·연속 추종, 추적 모듈은
 상태 추정 및 탐색 우선순위를 담당한다. 시스템 통합 모듈의 FSM이 각 모듈의 실행 순서와
@@ -54,12 +54,13 @@ flowchart TD
   S[SLAM 정적 map + TF] --> C
   C --> P[공통 지도 접근점 계산]
   C --> Q[CTRV / Waypoint 탐색 및 스캔]
-  C --> F[Local Follow 제어]
+  C -->|ControlState FOLLOW| F[Local Follow 제어]
+  D -->|TargetObservation 원본| F
   P --> N[Nav2 NavigateToPose]
   Q --> N
   N --> V[Velocity Arbiter / Watchdog]
   F --> V
-  C --> V
+  C -->|ControlState| V
   V --> R[TurtleBot4 또는 격리 Fake]
   C --> G[GUI / RViz / Log]
 ```
@@ -88,7 +89,7 @@ flowchart TD
 | WAIT_TARGET | 탐색 비활성 | HOLD |
 | GLOBAL_APPROACH | global 위치 또는 벽으로 차단된 local 위치에 대해 접근점 선택 | NAV2 |
 | LOCAL_FOLLOW | 안정적 local metric, 정적 지도와 통로 검증 | FOLLOW |
-| HOLD_DISTANCE | 목표 거리 및 LOS 조건 만족 | HOLD |
+| HOLD_DISTANCE | 현재 map 거리 <= 목표 거리 + deadband 및 LOS 만족 (뒤로 물러나지 않음) | HOLD |
 | TARGET_LOST / SEARCH_PLAN | 유실 또는 미탐지 / 검증 탐색점 순위 계산 | HOLD |
 | SEARCH_WAYPOINT | 접근 가능한 검증 waypoint 및 yaw로 이동 | NAV2 |
 | SEARCH_SCAN | 도착 후 dwell 및 새로운 negative 프레임 확인 | HOLD |
@@ -111,12 +112,13 @@ sequenceDiagram
     N-->>C: accepted
     C->>A: ControlState(NAV2)
     N->>A: cmd_vel/nav2
-    L->>C: Two stable local observations
+    L->>C: Two distinct usable local observations
+    Note over L,C: Map and camera-time TF valid; safe direct corridor; FSM requests FOLLOW
     C->>N: cancel goal
     C->>A: ControlState(HOLD)
     A->>A: Clear prior command; output zero
     N-->>C: terminal result
-    Note over C,A: HOLD settle, fresh map/TF/observation
+    Note over C,A: HOLD elapsed (measured from entry) + terminal result; re-evaluate FOLLOW conditions
     C->>A: ControlState(FOLLOW)
     C->>F: ControlState(FOLLOW)
     L->>F: Local observation(distance, bearing)
@@ -174,7 +176,7 @@ Nav2, SLAM, AMCL 및 OAK-D는 외부 노드이며 실제 장비 설정으로 기
 ### 3-3. 저장소 트리
 ```
 mini_project/
-├── mini_interfaces/     # 고정 Msg/Srv/Action 계약 + v2 SearchState (추가)
+├── mini_interfaces/     # 고정 Msg/Srv/Action 계약 + SearchState / RuntimeMetric
 ├── mini_common/         # shared geometry, static_grid, config, freshness
 ├── mini_control/        # FSM, target/goal/search manager, CTRV, Nav2 client, arbiter
 ├── mini_vision/         # global detector + calibration / local detector hook
@@ -300,13 +302,13 @@ python3 scripts/calibrate_webcam.py --points maps/lab/calibration_points.csv \
 ### 5-5. 전체 시스템 기동 및 통합 검증
 모든 PC 동일한 공통 YAML과 ROS domain, 실제 Discovery Server 설정 사용.
 ```bash
-./run.sh control
+./run.sh control run_kind:=real scenario:=wall_global  # 평가 시 실물 실험 구분 및 final cmd 기록
 ./run.sh vision-global  # 웹캠 연결 PC
 ./run.sh vision-local   # OAK-D 추론 PC
 ./run.sh follow
 ./run.sh gui
 ```
-각 명령은 해당 호스트의 별도 셸에서 실행한다. 검증된 Nav2 실행 절차는 별도 적용한다.
+각 명령은 해당 호스트의 별도 셸에서 실행한다. 검증된 Nav2 실행 절차는 별도 적용한다. control의 기본 run_kind=unclassified에서는 최종 하드웨어 속도 토픽을 구독하지 않으므로 실물 평가 시 반드시 real을 명시한다.
 ```bash
 ros2 topic info -v /robot6/map
 ros2 topic info -v /robot6/cmd_vel
@@ -377,7 +379,7 @@ builtin_interfaces/Time depth_stamp
 | distance_valid / distance_m / bearing_rad | 사용하지 않음 | true + 수평 거리(m), 좌측 양수(rad) |
 | depth_stamp | 사용하지 않음 | 대응 depth 획득 stamp 필수 |
 
-관제는 confidence >=0.60, 유효 timestamp, source/type/frame/ID 및 서로 다른 연속 2개 positive frame을 요구한다. local은 depth TTL 및 RGB-depth skew도 검증한다. global/ local은 독립 관측으로 관리하며 source가 바뀐 경우 좌표 이력의 갑작스러운 차이에 유의한다.
+관제는 confidence >=0.60, 유효 timestamp, source/type/frame/ID 및 FSM tick에서 관측한 서로 다른 2개 usable positive timestamp를 요구한다. 처리되지 않은 카메라 프레임까지 검사하는 것은 아니다. local은 depth TTL 및 RGB-depth skew도 검증한다. global/ local은 독립 관측으로 관리하며 source가 바뀐 경우 좌표 이력의 갑작스러운 차이에 유의한다.
 
 | 상황 | 발행 계약 |
 |---|---|
@@ -432,7 +434,7 @@ Gate는 enabled=false, stale mode, stale command, 미승인 stream 및 비유한
 | goal update interval / distance | 1.0 s / 0.25 m | 접근 목표 갱신 |
 | pose TTL | 1.0 s | TF 검증 |
 | command TTL / mode TTL | 0.4 / 0.6 s | Gate |
-| switch HOLD | 0.5 s | 제어 전환 |
+| switch HOLD | 0.5 s | HOLD 진입 기준; Nav2 terminal 결과도 확인 |
 | linear / angular limit | 0.10 m/s / 0.45 rad/s | 최종 속도 제한 |
 | search duration / dwell / negative frames | 180 s / 2 s / 2 | 재탐색 제한 및 확인 |
 | prediction horizon / history age | 2 / 8 s | CV/CTRV 검색 힌트 |

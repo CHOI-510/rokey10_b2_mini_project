@@ -6,9 +6,9 @@
 
 | 담당 | 직접 수정할 파일 | 완료 조건 |
 |---|---|---|
-| A 양쪽 비전/좌표 | mini_vision/global_detector.py, homography.py, local_detector.py, maps/lab 보정 파일 | 웹캠 map + OAK-D base 좌표, 미검출과 invalid 구분 |
-| B SLAM/Nav2/Follow | mini_navigation/config, launch, follow_math.py, follow_controller.py, maps/lab SLAM 지도 | map/TF, action, remap, 접근·scan pose·추종 실물 확인 |
-| C 추적/예측/탐색 | mini_control/ctrv.py, search_manager.py의 make_plan/coverage_rank | CV/CTRV 위치 예측, waypoint 순위 비교; 제어권이나 FSM 수정 금지 |
+| A 양쪽 비전/좌표 | mini_vision/mini_vision/ 내 global_detector.py, homography.py, local_detector.py, maps/lab 보정 파일 | 웹캠 map + OAK-D base 좌표, 미검출과 invalid 구분 |
+| B SLAM/Nav2/Follow | mini_navigation/config/, launch/, mini_navigation/mini_navigation/ 내 follow_math.py, follow_controller.py, maps/lab SLAM 지도 | map/TF, action, remap, 접근·scan pose·추종 실물 확인 |
+| C 추적/예측/탐색 | mini_control/mini_control/ 내 ctrv.py, search_manager.py의 make_plan/coverage_rank | CV/CTRV 위치 예측, waypoint 순위 비교; 제어권이나 FSM 수정 금지 |
 | 시스템 통합 | mini_interfaces, mini_common, controller_node, mission_fsm, goal_manager, adapter, velocity_arbiter, mini_bringup, mini_fake, mini_gui | 계약과 제어권 고정, 회귀 및 통합 |
 
 ## 항상 공통 준수
@@ -47,5 +47,5 @@
 - scan waypoint x/y/yaw 및 camera visibility는 현장 확인 후 채운다. 실제 search.yaml은 빈 목록.
 - scan은 Nav2 Action의 위치/방향을 사용. 도착 후 minimum dwell과 새로운 로컬 negative frame
   수 확인, target 재검출 시 cancel. 팀원이 새로운 scan 모드 직접 속도 제어를 추가하지 않는다.
-- SearchState (추가) 외 기존 msg/Srv/Action 필드·이름 변경 없음. 전체 PC 공통 rebuild 필요.
+- SearchState(v2), RuntimeMetric(v3) 추가 외 기존 msg/Srv/Action 필드·이름 변경 없음. 전체 PC 공통 rebuild 필요.
 - 실제 카메라 미탐지와 데이터 장애 구분: local stale이면 search 스캔하지 않는다.

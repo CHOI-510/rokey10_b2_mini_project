@@ -43,7 +43,7 @@
 | `/robot6/navigate_to_pose` | nav2_msgs/action/NavigateToPose | controller의 Nav2Client → Nav2 또는 Fake world | Goal.pose = PoseStamped(map), x,y metre + yaw quaternion; 수락/거부, cancel 응답, terminal result |
 | TrackTarget.action | mini_interfaces/action/TrackTarget | **예약 정의, 서버 없음** | target_id, timeout_sec → success,message; feedback state,distance_m |
 
-`start`의 success는 명령 수락이지 전체 미션 성공이 아니다. `stop` 응답 역시 물리 정지 확인이 아니다. Nav2 action cancellation ACK만으로 FOLLOW를 승인하지 않는다. 마지막 goal이 terminal result로 끝나고 HOLD 전환 조건을 충족한 다음 제어 모드를 재평가한다. Cancel 요청 후 5초 초과 또는 adapter 오류는 FAULT로 래치하고 HOLD를 유지한다.
+`start`의 success는 명령 수락이지 전체 미션 성공이 아니다. `stop` 응답 역시 물리 정지 확인이 아니다. Nav2 action cancellation ACK만으로 FOLLOW를 승인하지 않는다. 마지막 goal이 terminal result로 끝나거나 수락 전 거부되고 HOLD 전환 조건을 충족한 다음 제어 모드를 재평가한다. 0.5초 HOLD 시간은 HOLD 진입 시각부터 측정되며 terminal 시점부터 별도로 재시작하는 것이 아니다. Cancel 요청 후 5초 초과 또는 adapter 오류는 FAULT로 래치하고 HOLD를 유지한다.
 
 ~~~bash
 ros2 service type /mini/control/start
@@ -122,6 +122,7 @@ SearchState prediction은 탐색 순위를 위한 가설이며 Nav2 목표점이
 - MissionFSM이 desired mode를 결정한다. controller는 Nav2 goal의 수락·취소·terminal 확인과 HOLD 전환을 고려해 실제 ControlState를 발행한다. FSM.state와 실제 허용 mode는 순간적으로 다를 수 있다.
 - Nav2와 Follow는 개별 velocity 토픽으로만 출력. Scan은 동일 NavigateToPose 액션(waypoint 위치·yaw)을 사용한다. 독립 scan velocity publisher 없음.
 - TwistStamped.header.stamp는 현재 명령 생성 시각, frame_id=base_link. linear.x(m/s), angular.z(rad/s)만 사용. Stamped 명령은 freshness 및 switch stamp 이후인지 검사한다. Twist(비 stamped) 호환 모드는 수신 시각만 검증 가능하므로 stamped 우선.
+- 현재 Follow는 distance <= desired_distance + distance_deadband (기본 0.70m)이면 선속도와 각속도 모두 0이며, 대상이 너무 가까워도 후진하지 않는다. FSM의 map_approach 역시 안전한 현재 위치 및 LOS 조건에서 map 거리 <= 해당 상한이면 HOLD한다.
 - Gate는 mode/epoch 변경 시 이전 명령 캐시 삭제, 승인되지 않은 stream 폐기, stale mode/command 및 비유한 값 0 출력. 기본 clamp: 선속도 [0,0.10] m/s, 각속도 [-0.45,0.45] rad/s.
 - 오직 velocity arbiter만 최종 속도 송신. 실제 하드웨어와 fake 출력은 택일; hardware_enabled 기본 false. 별도 로봇 드라이버 watchdog 및 물리 정지 검증 필요.
 

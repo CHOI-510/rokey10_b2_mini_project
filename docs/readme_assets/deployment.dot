@@ -3,11 +3,11 @@ digraph G {
  node [shape=box,style="rounded,filled",fontname="DejaVu Sans",fontsize=13,color="#94a3b8",fillcolor="white",fontcolor="#14253b",margin="0.18,0.14"];
  edge [color="#64748b",arrowsize=0.7,fontname="DejaVu Sans",fontsize=11,fontcolor="#334155"];
  robot [label="TurtleBot4\nOAK-D / LiDAR / odometry / TF\nRobot-side velocity arbiter (validate placement)",fillcolor="#dbeafe",color="#2563eb"];
- usb [label="Fixed webcam\nUSB, native resolution"];
+ usb [label="Fixed webcam\nUSB, calibrated resolution"];
  {rank=same; a [label="RTX 3060 host (recommended)\nvision-global + control + GUI\nNav2 / localization if capacity permits\nExperiment Recorder",fillcolor="#dcfce7",color="#16a34a"]; b [label="RTX 4070 host (recommended)\nvision-local + follow\nRGB-D acquisition & projection\nOne inference subscriber per stream",fillcolor="#dcfce7",color="#16a34a"];}
- robot->b [label="RGB / registered depth / CameraInfo\nWi-Fi / sensor QoS"];
+ robot->b [label="RGB / depth / CameraInfo (verify registration)\nWi-Fi / sensor QoS"];
  usb->a [label="local video; no ROS raw broadcast"];
- robot->a [label="LiDAR / odom / TF",dir=both];
+ robot->a [label="LiDAR / odom / TF"];
  a->b [label="ControlState",dir=forward];
  b->a [label="TargetObservation + RuntimeMetric"];
  b->robot [label="follow cmd",style=dashed,constraint=false]; a->robot [label="Nav2 cmd + mode",style=dashed,constraint=false];

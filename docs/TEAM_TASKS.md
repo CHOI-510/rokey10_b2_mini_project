@@ -58,7 +58,7 @@
 - 입력: A의 map 위치 또는 획득 시각 TF 기반 map 변환된 local 이력
   (t sec, x/y m, source). camera source 전환의 좌표 점프/잘못된 관측 제외.
 - MotionHistory.add(t,x,y,source), estimate(now)->None 또는 x,y,vx,vy,velocity_valid,
-  predict(now)->None 또는 (x,y) 계약 유지. 1점 마지막 위치, 2점 CV, 3점 이상 CTRV.
+  predict(now)->None 또는 (x,y) 계약 유지. 1점 마지막 위치, 2점 CV, 3점 이상 충분한 이동/회전 정보가 있을 때 CTRV (그 외 CV).
   필요시 이동 평균/Kalman 비교. 짧은 예측 horizon, 만료 TTL, 물리 속도 상한 유지.
 - 기존 기본 구현을 그대로 쓰고 비교 테스트부터 가능. RC카 처음 안 보이는 경우 이력 없음이 정상.
 - Search make_plan(cfg,robot,prediction,global_negative,grid) -> list[ScanPose].
@@ -72,7 +72,7 @@
 
 ## 시스템 통합 및 공통 모듈 관리
 - mini_interfaces, mini_common, mini_control FSM/controller/goal/Nav2 adapter/gate,
-  mini_bringup/run.sh, mini_fake, mini_gui. 기존 공통 인터페이스 호환 유지.
+  mini_bringup/, 루트 run.sh, mini_fake, mini_gui. 기존 공통 인터페이스 호환 유지.
 - 실제 지도, 보정값, Waypoint, topic 및 QoS는 팀원 A/B/C가 같은 yaml을 공유하며 값만 채움.
 - team test 순서: stationary local → stationary global behind partition → both hidden scan
   → moving follow → loss reacquire. 문제가 생기면 해당 파트만 교체; 공통 FSM 무단 변경 금지.
