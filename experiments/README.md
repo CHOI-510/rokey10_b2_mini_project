@@ -62,8 +62,9 @@ outcome은 운영자 판정만 사용. STOP이나 Nav2 goal succeeded는 전체 
 ## 데이터 해석
 - mode/state duration 및 first valid/hold, reacquire time은 recorder 수신 시각 기준 관측값.
 - 거리 MAE는 유효 local 관측 거리와 목표 거리 차이. 독립 실측 ground truth 오차 아님.
-- frame_receive: 처리 PC 수신 frame 수. frame_process: callback 전체 시간.
+- frame_receive: 처리 PC 수신 frame 수. frame_process: 추론·좌표변환 처리 시간 (queue wait 별도).
   model_inference: predict 호출 wall time (GPU kernel-only 시간 아님).
+- frame_queue_wait: 대기 슬롯에서 소비 시작까지 monotonic ms. frame_drop: overwritten/stale_before/stale_after. rgb_depth_pair: local snapshot의 signed skew 및 validity 진단. runtime_fps.png에 수신/관측 발행/폐기 이벤트, 큐·처리 시간, stamp age/skew를 표시. 실제 발생한 FPS/폐기율은 Best Effort telemetry 유실과 구분한다.
 - capture_age_ms 및 receive_minus_header_ms: 획득/ROS timestamp 차이, PC 시계 동기화 필요.
   USB webcam은 host receipt stamp. RTT 아님.
 - application_payload_mbps: 수신 telemetry에 적힌 raw payload 추정. NIC traffic 또는 DDS RTT 아님.

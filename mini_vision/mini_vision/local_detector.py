@@ -1,12 +1,15 @@
 """TEAM TEMPLATE: connect OAK-D RGB/depth; do not treat resized depth as registered RGB."""
 import time
+import threading
+import json
 import rclpy
 from rclpy.node import Node
-from rclpy.qos import qos_profile_sensor_data
+from rclpy.qos import qos_profile_sensor_data, QoSProfile, HistoryPolicy, ReliabilityPolicy, DurabilityPolicy
 from sensor_msgs.msg import Image,CameraInfo
 from mini_interfaces.msg import TargetObservation
-from mini_common.config import node_config,seconds
+from mini_common.config import node_config,seconds,now
 from mini_common.ros_metrics import MetricPublisher
+from mini_vision.latest_frame import LatestFrameBuffer,valid_stamp
 
 class LocalDetector(Node):
     def __init__(self):
@@ -16,9 +19,14 @@ class LocalDetector(Node):
         self.depth=None;self.info=None
         self.pub=self.create_publisher(TargetObservation,self.cfg["topics"]["local_observation"],10)
         self.metrics=MetricPublisher(self,self.cfg)
-        self.create_subscription(Image,v["rgb_topic"],self.on_rgb,qos_profile_sensor_data)
+        self.frames=LatestFrameBuffer()
+        rgb_qos=QoSProfile(history=HistoryPolicy.KEEP_LAST,depth=1,
+                           reliability=ReliabilityPolicy.BEST_EFFORT,durability=DurabilityPolicy.VOLATILE)
+        self.create_subscription(Image,v["rgb_topic"],self.on_rgb,rgb_qos)
         self.create_subscription(Image,v["depth_topic"],self.on_depth,qos_profile_sensor_data)
         self.create_subscription(CameraInfo,v["camera_info_topic"],self.on_info,qos_profile_sensor_data)
+        self.worker=threading.Thread(target=self.process_loop,name="local-inference",daemon=True)
+        self.worker.start()
         self.get_logger().warning("LOCAL TEMPLATE: metric output disabled until registration/TF implemented")
     def frame_received(self,source,m):
         self.metrics.emit(source,"frame_receive","ok",capture=m.header.stamp,payload_bytes=len(m.data),
@@ -38,12 +46,54 @@ class LocalDetector(Node):
         # Return {"detected":False} only for an actually processed negative frame.
         return None
     def on_rgb(self,rgb):
+        # Take the latest depth/info snapshot at RGB receipt, like the original callback.
         self.frame_received("local_rgb",rgb)
+        accepted,replaced=self.frames.offer((rgb,self.depth,self.info),rgb.header.stamp)
+        if accepted and replaced is not None:
+            self.metrics.emit("local_rgb","frame_drop","overwritten",json.dumps(self.frames.counts()),capture=replaced.stamp)
+
+    def close(self):
+        self.frames.close()
+        self.worker.join(timeout=2.)
+        if self.worker.is_alive():
+            self.get_logger().warning("Inference still running at shutdown; result will be discarded")
+
+    def frame_fresh(self,stamp):
+        return valid_stamp(seconds(stamp),now(self),self.cfg["tracking"]["local"]["timeout_sec"])
+
+    def process_loop(self):
+        while True:
+            job=self.frames.take(timeout=None)
+            if job is None:return
+            try:self.process_frame(job)
+            except Exception as exc:
+                if not self.frames.closed:
+                    self.metrics.emit("local_rgb","frame_process","error",str(exc),capture=job.stamp)
+                    self.get_logger().error(f"Local inference failed: {exc}")
+
+    def process_frame(self,job):
+        rgb,depth,info=job.payload
+        stamp=job.stamp
+        self.metrics.emit("local_rgb","frame_queue_wait","ok",capture=stamp,duration_ms=(time.monotonic()-job.queued_at)*1000.)
+        if not self.frame_fresh(stamp):
+            self.metrics.emit("local_rgb","frame_drop","stale_before",capture=stamp)
+            return
+        if depth is not None:
+            # Diagnostic only; the hook and existing downstream metric validity contract remain authoritative.
+            skew=(seconds(stamp)-seconds(depth.header.stamp))*1000.
+            t=self.cfg["tracking"]["local"]
+            valid=(valid_stamp(seconds(depth.header.stamp),now(self),t["depth_timeout_sec"])
+                   and abs(skew)<=t["max_rgb_depth_skew_sec"]*1000.)
+            self.metrics.emit("local_rgb","rgb_depth_pair","within_bounds" if valid else "outside_bounds",
+                              capture=stamp,skew_ms=skew)
+        else:
+            self.metrics.emit("local_rgb","rgb_depth_pair","missing_depth",capture=stamp)
         started=time.monotonic()
-        try:out=self.infer_and_project(rgb,self.depth,self.info)
-        except Exception as exc:
-            self.metrics.emit("local_rgb","frame_process","error",str(exc),capture=rgb.header.stamp,duration_ms=(time.monotonic()-started)*1000.)
-            raise
+        out=self.infer_and_project(rgb,depth,info)
+        if self.frames.closed:return
+        if not self.frame_fresh(stamp):
+            self.metrics.emit("local_rgb","frame_drop","stale_after",capture=stamp,duration_ms=(time.monotonic()-started)*1000.)
+            return
         if out is None:
             self.metrics.emit("local_rgb","frame_process","unavailable","local metric hook unavailable",capture=rgb.header.stamp,duration_ms=(time.monotonic()-started)*1000.)
             return  # unavailable, not a negative detection
@@ -64,4 +114,6 @@ class LocalDetector(Node):
 def main():
     rclpy.init();node=LocalDetector()
     try:rclpy.spin(node)
-    finally:node.destroy_node();rclpy.shutdown()
+    finally:
+        node.close();node.destroy_node()
+        if rclpy.ok():rclpy.shutdown()

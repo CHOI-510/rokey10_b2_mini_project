@@ -1,12 +1,15 @@
 """Working fixed-webcam adapter once actual model/calibration are supplied."""
 import time
+import threading
+import json
 import cv2
 import rclpy
 from rclpy.node import Node
 from mini_interfaces.msg import TargetObservation
-from mini_common.config import node_config,load
+from mini_common.config import node_config,load,seconds,now
 from mini_common.ros_metrics import MetricPublisher
 from mini_vision.homography import project,inside_roi
+from mini_vision.latest_frame import LatestFrameBuffer,valid_stamp
 
 class GlobalDetector(Node):
     def __init__(self):
@@ -21,15 +24,54 @@ class GlobalDetector(Node):
         self.cap.set(cv2.CAP_PROP_FRAME_WIDTH,self.cal["image_width"]);self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT,self.cal["image_height"])
         self.pub=self.create_publisher(TargetObservation,self.cfg["topics"]["global_observation"],10)
         self.metrics=MetricPublisher(self,self.cfg)
+        self.frames=LatestFrameBuffer();self.capture_stop=threading.Event()
+        self.capture_thread=threading.Thread(target=self.capture_loop,name="webcam-capture",daemon=True)
+        self.capture_thread.start()
         self.create_timer(0.1,self.tick)
+
+    def capture_loop(self):
+        # Only this thread reads/releases the camera. Inference remains one timer callback.
+        try:
+            while not self.capture_stop.is_set():
+                started=time.monotonic()
+                ok,frame=self.cap.read()
+                if self.capture_stop.is_set():break
+                stamp=self.get_clock().now().to_msg()
+                if not ok:
+                    self.metrics.emit("global_rgb","frame_read","error",duration_ms=(time.monotonic()-started)*1000.)
+                    self.capture_stop.wait(0.1)
+                    continue
+                self.metrics.emit("global_rgb","frame_receive","ok","USB host receipt stamp, not hardware exposure",
+                                  capture=stamp,duration_ms=(time.monotonic()-started)*1000.,payload_bytes=frame.nbytes,
+                                  width=frame.shape[1],height=frame.shape[0],encoding="bgr8")
+                accepted,replaced=self.frames.offer(frame,stamp)
+                if accepted and replaced is not None:
+                    self.metrics.emit("global_rgb","frame_drop","overwritten",json.dumps(self.frames.counts()),capture=replaced.stamp)
+        except Exception as exc:
+            if not self.capture_stop.is_set():
+                self.metrics.emit("global_rgb","frame_read","error",str(exc))
+                self.get_logger().error(f"Webcam capture stopped: {exc}")
+        finally:
+            self.frames.close()
+            self.cap.release()
+
+    def close(self):
+        self.capture_stop.set();self.frames.close()
+        self.capture_thread.join(timeout=2.)
+        if self.capture_thread.is_alive():
+            self.get_logger().warning("Webcam read blocked at shutdown; capture thread will release when read returns")
+
+    def frame_fresh(self,stamp):
+        return valid_stamp(seconds(stamp),now(self),self.cfg["tracking"]["global"]["timeout_sec"])
+
     def tick(self):
-        start=time.monotonic();ok,frame=self.cap.read();stamp=self.get_clock().now().to_msg()
-        if not ok:
-            self.metrics.emit("global_rgb","frame_read","error",duration_ms=(time.monotonic()-start)*1000.)
-            return  # silence -> stale, distinct from negative
-        self.metrics.emit("global_rgb","frame_receive","ok","USB host receipt stamp, not hardware exposure",
-                          capture=stamp,duration_ms=(time.monotonic()-start)*1000.,payload_bytes=frame.nbytes,
-                          width=frame.shape[1],height=frame.shape[0],encoding="bgr8")
+        job=self.frames.take()
+        if job is None:return
+        stamp,frame=job.stamp,job.payload
+        self.metrics.emit("global_rgb","frame_queue_wait","ok",capture=stamp,duration_ms=(time.monotonic()-job.queued_at)*1000.)
+        if not self.frame_fresh(stamp):
+            self.metrics.emit("global_rgb","frame_drop","stale_before",capture=stamp)
+            return
         if (frame.shape[1],frame.shape[0])!=(self.cal["image_width"],self.cal["image_height"]):
             self.metrics.emit("global_rgb","frame_process","invalid","calibration resolution mismatch",capture=stamp)
             self.get_logger().error("Calibration resolution mismatch");return
@@ -51,6 +93,10 @@ class GlobalDetector(Node):
             if inside_roi(u,v,self.cal["pixel_roi"]):
                 xy=project(u,v,self.cal["homography"])
                 if xy:msg.position_valid=True;msg.position.x,msg.position.y=xy
+        if self.frames.closed:return
+        if not self.frame_fresh(stamp):
+            self.metrics.emit("global_rgb","frame_drop","stale_after",capture=stamp,duration_ms=(time.monotonic()-started)*1000.)
+            return
         self.pub.publish(msg)
         self.metrics.emit("global_rgb","frame_process","positive_valid" if msg.position_valid else ("positive_invalid" if msg.detected else "negative"),
                           capture=stamp,duration_ms=(time.monotonic()-started)*1000.)
@@ -58,4 +104,6 @@ class GlobalDetector(Node):
 def main():
     rclpy.init();node=GlobalDetector()
     try:rclpy.spin(node)
-    finally:node.cap.release();node.destroy_node();rclpy.shutdown()
+    finally:
+        node.close();node.destroy_node()
+        if rclpy.ok():rclpy.shutdown()

@@ -70,3 +70,15 @@ class RecorderTests(unittest.TestCase):
         d=json.loads((self.rec.path/"session_summary.json").read_text())
         self.assertEqual(d["active_trial"]["duration_s"],4)
         self.assertEqual(d["completed_trials"],[])
+
+    def test_vision_latency_events_preserved_in_trial_summary(self):
+        self.mission("VERIFY_TARGET",True,1)
+        self.put("runtime",dict(source="local_rgb",event="frame_drop",status="overwritten",detail='{"overwritten":1}'),2)
+        self.put("runtime",dict(source="local_rgb",event="frame_queue_wait",status="ok",duration_ms=42.,capture_age_ms=100.),2.1)
+        self.put("runtime",dict(source="local_rgb",event="rgb_depth_pair",status="outside_bounds",rgb_depth_skew_ms=450.),2.2)
+        self.mission("IDLE",False,3)
+        data=self.rec.trials[0]["runtime_groups"]
+        self.assertEqual(data["local_rgb:frame_drop"]["statuses"],{"overwritten":1})
+        self.assertEqual(data["local_rgb:frame_queue_wait"]["duration_ms"]["mean"],42.)
+        self.assertEqual(data["local_rgb:frame_queue_wait"]["capture_age_ms"]["p95"],100.)
+        self.assertEqual(data["local_rgb:rgb_depth_pair"]["rgb_depth_skew_ms"]["max"],450.)
