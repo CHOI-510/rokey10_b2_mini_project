@@ -25,6 +25,9 @@ digraph G {
  nav->gate [label="/mini/cmd_vel/nav2"];
  f->gate [label="/mini/cmd_vel/follow"];
  mark->rviz;
- robot [label="TurtleBot4\n/robot6/cmd_vel (verified opt-in)",fillcolor="#dbeafe", color="#2563eb"];
+ robot [label="TurtleBot4\n/robot6/cmd_vel (opt-in after verification)",fillcolor="#dbeafe", color="#2563eb"];
  gate->robot [label="single final publisher"];
+ nav->rec [label="nav2 cmd",style=dashed,constraint=false];
+ f->rec [label="follow cmd",style=dashed,constraint=false];
+ gate->rec [label="hardware final cmd (run_kind=real)",style=dashed,constraint=false];
 }

@@ -11,4 +11,5 @@ digraph G {
  {vis con nav gui fake} -> common;
  {vis con nav gui fake} -> intf [style=dashed];
  common -> intf;
+ bring -> common [label="manifest dependency",style=dashed,constraint=false];
 }

@@ -8,7 +8,9 @@ digraph G {
  c [label="FSM + map / TF + CV / CTRV\nTargetEstimate / MissionState / SearchState / HealthState",fillcolor="#dcfce7",color="#16a34a"];
  valid->c;
  {rank=same; n [label="NAV2\nNavigateToPose Goal(map x,y,yaw)\naccepted / result / cancel"]; f [label="FOLLOW\nlocal distance and direction\nTwistStamped (linear.x, angular.z)"]; m [label="ControlState\nHOLD=0 | NAV2=1 | FOLLOW=2\nepoch / enabled / stamp",fillcolor="#fef3c7",color="#d97706"];}
- c->n; c->f; c->m;
+ c->n [label="NavigateToPose goal / cancel",dir=both]; c->m;
+ l->f [label="/mini/vision/local/observation",constraint=false];
+ m->f [label="/mini/control/mode",constraint=false];
  gate [label="Velocity arbiter\nOnly granted stream; fresh mode & command\nTransition: HOLD + discard prior command\nStale / invalid / disabled -> zero",fillcolor="#fee2e2",color="#dc2626"];
  n->gate [label="/mini/cmd_vel/nav2"]; f->gate [label="/mini/cmd_vel/follow"]; m->gate [label="/mini/control/mode"];
  {rank=same; fake [label="FAKE\n/mini/fake/cmd_vel",fillcolor="#dbeafe"]; real [label="REAL (explicit opt-in)\n/robot6/cmd_vel",fillcolor="#dbeafe"];}
