@@ -1,31 +1,50 @@
-# mini_project — RC카 발견 · 접근 · 사각지대 탐색 · 연속 추종 (v3)
-ROKEY 10기 B-2 Mini Project | TurtleBot4 robot6 | ROS 2 Jazzy / FastDDS
+# RC카 자율 탐색 및 추종 로봇 — mini_project
 
+**ROKEY 10기 B-2 Mini Project** · TurtleBot4 · ROS 2 Jazzy · Python · Nav2 · SLAM · YOLO · CV/CTRV
+
+고정 웹캠과 로봇 RGB-D 카메라의 인식을 결합하여 사각지대에 있는 RC카를 탐색하고, 정적 지도 기반으로 접근한 후 목표 거리를 유지하며 추종하는 단일 이동로봇 관제 시스템이다.
+
+![ROS 2 노드 구성도](docs/readme_assets/nodes.svg)
+
+> **검증 범위:** 독립 Python 테스트 65/65 PASS. 실제 ROS 빌드·센서 보정·Nav2·실물 주행은 검증 필요. 학습 모델, 실물 지도 및 실제 waypoint 좌표는 별도 준비한다. [검증 보고서](docs/VALIDATION.md)
+
+**목차:** [프로젝트 개요](#overview) · [개발 분담](#roles) · [시스템 아키텍처](#architecture) · [패키지 구성](#packages) · [설치 및 Fake](#setup) · [실물 통합](#bringup) · [인터페이스](#interfaces) · [검증](#validation) · [실험 기록](#experiments)
+
+<a id="overview"></a>
 ## 0. 목표와 실제 환경
 외곽 및 내부 판지 칸막이가 있는 실험 공간에서 왼쪽 TurtleBot4가 벽 반대편 RC카를 찾아
 목표 거리까지 접근하고, RC카가 움직이면 다시 따라가는 프로젝트다. 외부 고정 웹캠과
 로봇 OAK-D 모델은 각각 학습/검출한다. RC카만 추적하며 dummy는 오검출 방지 클래스다.
 별도 동적 장애물 회피 및 RMF는 범위 외지만 **실제 칸막이는 SLAM 정적 점유 지도에 포함**하고
 Nav2의 기본 costmap 및 로봇 기본 안전 기능은 유지한다.
-사진의 실제 크기, 웹캠 시야, SLAM 좌표, RC카 속도는 미확정이다. Fake 지도는 합성 테스트용이다.
+실험 공간의 실제 크기, 웹캠 시야, SLAM 좌표, RC카 속도는 미확정이다. Fake 지도는 합성 테스트용이다.
 
-## 1. 팀원 역할 — 팀장 + 팀원 3명 (팀장 목~일 부재)
+<a id="roles"></a>
+## 1. 모듈별 개발 책임 및 인터페이스
 | 역할 | 주 작업 파일 | 결과물/연결 |
 |---|---|---|
-| 팀장 최은정 (통합관제 판) | mini_interfaces, mini_common, mini_control/controller_node.py, mission_fsm.py, goal_manager.py, adapters, velocity_arbiter, mini_bringup, mini_fake, mini_gui | 공통 계약·FSM·제어권·Fake·통합 테스트를 먼저 고정 |
-| 팀원 A 양쪽 비전·좌표 변환 | mini_vision/global_detector.py, local_detector.py, homography.py, maps/lab 보정 파일 | 웹캠 YOLO + Homography → map 관측 / OAK-D YOLO + Depth/TF → base 관측 |
-| 팀원 B 주행·추종 (Nav2 희망자) | mini_navigation/launch, config, follow_math.py, follow_controller.py, 실제 map | SLAM·AMCL·Nav2 action·속도 remap, 접근·탐색 pose 실행·거리/각도 추종 |
-| 팀원 C 추적·예측·탐색 알고리즘 | mini_control/ctrv.py, search_manager.py의 make_plan/coverage_rank + 담당 실험 | 관측 이력→CV/CTRV, 예측 검증, 탐색 waypoint 순위와 스캔 heading 제안 |
+| 시스템 통합 및 관제 | mini_interfaces, mini_common, mini_control/controller_node.py, mission_fsm.py, goal_manager.py, adapters, velocity_arbiter, mini_bringup, mini_fake, mini_gui | 공통 계약·FSM·제어권·Fake·통합 테스트를 먼저 고정 |
+| A — 비전 및 좌표 변환 | mini_vision/global_detector.py, local_detector.py, homography.py, maps/lab 보정 파일 | 웹캠 YOLO + Homography → map 관측 / OAK-D YOLO + Depth/TF → base 관측 |
+| B — SLAM·Nav2·주행 제어 | mini_navigation/launch, config, follow_math.py, follow_controller.py, 실제 map | SLAM·AMCL·Nav2 action·속도 remap, 접근·탐색 pose 실행·거리/각도 추종 |
+| C — 상태 추적·예측·탐색 | mini_control/ctrv.py, search_manager.py의 make_plan/coverage_rank + 담당 실험 | 관측 이력→CV/CTRV, 예측 검증, 탐색 waypoint 순위와 스캔 heading 제안 |
 
-4개 과정: A가 발견 및 좌표화, B가 좌표 접근/scan 주행/연속 추종, C가 RC카의 상태 추적과
-유실 예측·탐색 전략, 팀장은 FSM으로 연결한다. 팀장 부재 동안 팀원들이 공통 FSM/인터페이스/
-제어권을 변경하지 않고 담당 파일만 교체한다. C는 제어권을 소유하지 않는다. CTRV는 위치
-가설과 탐색 우선순위를 제공하고 실제 움직임은 B의 Nav2/Follow, 승인된 제어 모드는 FSM 소유.
-A가 양쪽 모델을 연결할 때 C는 학습 모델 추론 결과·클래스 확인, timestamp/검출 연속성 테스트를
-지원할 수 있지만 동일 파일을 동시 수정하지 않는다.
-상세 계약: docs/TEAM_CONTRACT.md, docs/TEAM_TASKS.md, 각 패키지 README.
+비전 모듈은 대상 검출 및 좌표 변환, 주행 모듈은 접근·스캔·연속 추종, 추적 모듈은
+상태 추정 및 탐색 우선순위를 담당한다. 시스템 통합 모듈의 FSM이 각 모듈의 실행 순서와
+제어권을 관리한다. 알고리즘 모듈은 공통 인터페이스를 준수하며 독립적으로 검증한다.
+CTRV는 위치 가설과 탐색 우선순위를 제공하며 모터 제어권은 갖지 않는다.
+공통 파일 및 인터페이스 변경은 별도 리뷰를 거쳐 적용한다.
+상세 계약: [개발 계약](docs/TEAM_CONTRACT.md), [모듈별 구현·합격 기준](docs/TEAM_TASKS.md), 각 패키지 README. 브랜치: feat/vision, feat/navigation, feat/tracking, feat/integration. 공통 계약은 별도 리뷰 없이 변경하지 않는다.
 
-## 2. 동작 흐름
+<a id="architecture"></a>
+## 2. 시스템 아키텍처 및 동작 흐름
+
+### 2-1. 시스템 데이터 흐름
+
+![인터페이스 및 제어권 구조도](docs/readme_assets/interfaces.svg)
+
+관측·제어·진단 경로를 분리한다. 비전과 추적 알고리즘은 최종 속도를 발행하지 않는다. Nav2와 Follow는 각각 독립적인 속도 토픽을 사용하고, 실제 제어권은 mini_controller가 발행한 ControlState 및 단일 arbiter에 의해 결정된다.
+
+### 2-2. 전체 알고리즘
 ```mermaid
 flowchart TD
   W[외부 웹캠 YOLO] --> H[Homography / map]
@@ -57,30 +76,136 @@ flowchart TD
 - 유한한 스캔 목록·시간 제한, 소진 시 SEARCH_EXHAUSTED 정지; 다시 탐지되면 접근, 운영자가
   stop/start 하면 새 탐색. Map/TF가 없으면 WAIT_MAP/WAIT_NAV 정지. STOP 항상 우선.
 
-## 3. 저장소 구조
+### 2-3. FSM 및 재탐색 시나리오
+
+![FSM 및 재탐색 플로우차트](docs/readme_assets/fsm.svg)
+
+| FSM 상태 | 조건 / 동작 | 요청 모드 |
+|---|---|---|
+| IDLE / FAULT | 운영자 비활성화 / 래치된 장애 | HOLD |
+| WAIT_SENSOR / VERIFY_TARGET | fresh negative 부족 / positive 불확실 | HOLD |
+| WAIT_MAP / WAIT_NAV / WAIT_APPROACH | 지도·TF·Nav2 미준비 / 접근점 없음 | HOLD |
+| WAIT_TARGET | 탐색 비활성 | HOLD |
+| GLOBAL_APPROACH | global 위치 또는 벽으로 차단된 local 위치에 대해 접근점 선택 | NAV2 |
+| LOCAL_FOLLOW | 안정적 local metric, 정적 지도와 통로 검증 | FOLLOW |
+| HOLD_DISTANCE | 목표 거리 및 LOS 조건 만족 | HOLD |
+| TARGET_LOST / SEARCH_PLAN | 유실 또는 미탐지 / 검증 탐색점 순위 계산 | HOLD |
+| SEARCH_WAYPOINT | 접근 가능한 검증 waypoint 및 yaw로 이동 | NAV2 |
+| SEARCH_SCAN | 도착 후 dwell 및 새로운 negative 프레임 확인 | HOLD |
+| SEARCH_EXHAUSTED | 탐색 목록 또는 제한 시간 소진 | HOLD |
+
+Actual ControlState는 FSM의 요청 모드와 다를 수 있다. Goal 수락/종료, 취소 및 HOLD 전환을 확인한다.
+
+### 2-4. 제어권 전환 시퀀스
+
+~~~mermaid
+sequenceDiagram
+    participant G as Global detector
+    participant L as Local detector
+    participant C as Controller
+    participant N as Nav2
+    participant F as Follow
+    participant A as Velocity arbiter
+    G->>C: TargetObservation(map)
+    C->>N: NavigateToPose(stand-off)
+    N-->>C: accepted
+    C->>A: ControlState(NAV2)
+    N->>A: cmd_vel/nav2
+    L->>C: Two stable local observations
+    C->>N: cancel goal
+    C->>A: ControlState(HOLD)
+    A->>A: Clear prior command; output zero
+    N-->>C: terminal result
+    Note over C,A: HOLD settle, fresh map/TF/observation
+    C->>A: ControlState(FOLLOW)
+    C->>F: ControlState(FOLLOW)
+    L->>F: Local observation(distance, bearing)
+    F->>A: cmd_vel/follow
+    Note over A: Only granted stream + TTL + clamp
+~~~
+
+### 2-5. 실행 장비 및 배치
+
+![실행 장비 및 네트워크 배치도](docs/readme_assets/deployment.svg)
+
+| 실행 장비 | 역할 (권장 배치) |
+|---|---|
+| TurtleBot4 | OAK-D RGB-D, LiDAR, odometry, TF, 최종 velocity arbiter(실물 검증 필요) |
+| RTX 3060 노트북 | USB 고정 웹캠, global YOLO, 관제/CTRV, GUI, recorder; Nav2/측위는 CPU 여유에 따라 배치 |
+| RTX 4070 노트북 | OAK-D RGB-D 수신, local YOLO/좌표 변환, Follow |
+| Wi-Fi | 같은 ROS_DOMAIN_ID 및 호환 DDS 설정, 시계 동기화. 도메인 분리는 Wi-Fi 대역폭 분리가 아님 |
+
+실행 배치는 성능 측정 후 확정한다. 고정 웹캠 원본은 직접 연결된 PC에서 처리하고 OAK-D는 단일 추론 노드 수신을 권장한다. 영상의 실제 크기/encoding/FPS, depth 정합, GPU 부하와 NIC Mbps를 실측한다. [영상 처리 및 네트워크 가이드](docs/VISION_NETWORK.md).
+
+<a id="packages"></a>
+## 3. 패키지 및 노드 구조
+
+![패키지 계층 및 의존성](docs/readme_assets/packages.svg)
+
+### 3-1. 패키지별 책임
+
+| 패키지 | 노드 / 주요 모듈 | 입출력 및 책임 |
+|---|---|---|
+| [mini_interfaces](mini_interfaces/README.md) | 7 Msg, 1 Srv, 1 예약 Action | 공통 IDL; 런타임 노드 없음 |
+| [mini_common](mini_common/README.md) | contracts, geometry, static_grid, ros_metrics, experiment | config, 좌표, freshness, map 검사, 독립 recorder; 런타임 노드 없음 |
+| [mini_vision](mini_vision/README.md) | mini_global_detector, mini_local_detector | USB / OAK-D → TargetObservation |
+| [mini_control](mini_control/README.md) | mini_controller, mini_velocity_arbiter, mini_experiment_recorder | 상태 추정, FSM, 검색, goal, 제어권, 로그 |
+| [mini_navigation](mini_navigation/README.md) | mini_follow; 외부 SLAM/Nav2 연동 자리 | 관측+mode → follow cmd; 검증된 Nav2 action 및 nav cmd |
+| [mini_bringup](mini_bringup/README.md) | 역할별 launch, system.yaml, search.yaml | 공통 설정과 실행 배치 |
+| [mini_fake](mini_fake/README.md) | mini_fake_world | 합성 map, TF, 관측, Nav2 action과 속도 |
+| [mini_gui](mini_gui/README.md) | mini_dashboard, mini_map_overlay | START/STOP, 상태, RViz MarkerArray |
+
+### 3-2. 실행 노드 명세
+
+| 노드명 | 패키지 / executable | 실행 명령 | 코드 주기 / 트리거 |
+|---|---|---|---|
+| mini_global_detector | mini_vision / global_detector | ./run.sh vision-global | 10 Hz 타이머 |
+| mini_local_detector | mini_vision / local_detector | ./run.sh vision-local | RGB callback, depth/CameraInfo cache |
+| mini_controller | mini_control / controller | ./run.sh control | 10 Hz |
+| mini_follow | mini_navigation / follow_controller | ./run.sh follow | 10 Hz |
+| mini_velocity_arbiter | mini_control / velocity_arbiter | ./run.sh robot | 20 Hz |
+| mini_experiment_recorder | mini_control / experiment_recorder | control/fake 자동 기동 | topic callback, 5 s checkpoint |
+| mini_fake_world | mini_fake / fake_world | ./run.sh fake | physics 20 Hz, observation 4 Hz, map 1 Hz |
+| mini_dashboard | mini_gui / dashboard | ./run.sh gui | Tk event loop / ROS callback |
+| mini_map_overlay | mini_gui / map_overlay | ./run.sh gui | 4 Hz |
+
+Nav2, SLAM, AMCL 및 OAK-D는 외부 노드이며 실제 장비 설정으로 기동한다. local inference hook과 실물 Nav2 설정은 구현/검증 필요. Fake launch는 controller, follow, arbiter, recorder와 fake_world를 함께 기동하며 실제 hardware 출력이 아닌 Fake 출력만 사용한다.
+
+### 3-3. 저장소 트리
 ```
 mini_project/
 ├── mini_interfaces/     # 고정 Msg/Srv/Action 계약 + v2 SearchState (추가)
 ├── mini_common/         # shared geometry, static_grid, config, freshness
 ├── mini_control/        # FSM, target/goal/search manager, CTRV, Nav2 client, arbiter
 ├── mini_vision/         # global detector + calibration / local detector hook
-├── mini_navigation/     # follow_math, follow_controller, 팀 검증 Nav2 설정 자리
+├── mini_navigation/     # follow_math, follow_controller, 실물 검증용 Nav2 설정
 ├── mini_bringup/        # system.yaml / search.yaml / Fake config / roles
 ├── mini_fake/           # 합성 칸막이 점유지도와 카메라/Action/Fake TF
 ├── mini_gui/            # Tk 상태/조작 및 RViz marker
 ├── maps/lab/            # 실제 SLAM map 및 보정 입력 (아직 없음)
 ├── models/{global,local}/ # 팀 가중치 best.pt 저장 (git 제외)
-├── experiments/        # 실험 결과 양식
+├── experiments/        # 자동 실험 기록 및 분석
 ├── docs/               # 상세 계약, FSM, 테스트, 검증기록
-├── scripts/            # webcam calibration
+├── scripts/            # 카메라 보정·실험 분석·테스트
 ├── tests/              # ROS 없이 실행 가능한 core, partition, contract test
 └── run.sh
 ```
 
-## 4. 오늘 바로 실행 (로봇 없이)
-Python 3 + PyYAML 필요. ROS 런타임 없이 단위 테스트 가능.
-```bash
+<a id="setup"></a>
+## 4. 개발 환경 및 오프라인 검증
+지원 개발 환경: Ubuntu 24.04 / ROS 2 Jazzy, Python 3, PyYAML, FastDDS 기반 실험 환경. 실제 카메라 모델 추론 환경은 [MODEL_RUNTIME.md](docs/MODEL_RUNTIME.md)를 따른다.
+
+~~~bash
+sudo apt install python3-yaml python3-colcon-common-extensions python3-pytest python3-tk \
+  python3-opencv python3-numpy ros-jazzy-nav2-msgs ros-jazzy-nav2-bringup ros-jazzy-slam-toolbox
+mkdir -p ~/mini_ws/src && cd ~/mini_ws/src
+git clone https://github.com/CHOI-510/rokey10_b2_mini_project.git mini_project
 cd mini_project
+~~~
+
+Python 3 + PyYAML 환경에서 ROS 런타임 없이 단위 테스트가 가능하다.
+```bash
+cd ~/mini_ws/src/mini_project
 chmod +x run.sh
 ./run.sh test
 ```
@@ -122,8 +247,9 @@ Fake는 실제 로봇 도메인과 혼용 금지. 기존 FastDDS Discovery Serve
 Fake의 실제 ROS 실행은 Jazzy에서 검증해야 한다. Fake에서는 벽 점유지도에 대한
 4-connected path를 간략화하여 움직이며, 실제 Nav2의 정확한 동작을 복제하지 않는다.
 
-## 5. 내일의 실물 붙이기 순서
-### 5-1. 팀원 B: SLAM 및 Nav2
+<a id="bringup"></a>
+## 5. 실물 시스템 통합 절차
+### 5-1. SLAM 및 Nav2
 1. RC카를 맵 장애물로 고정하지 않도록 테스트 물체 위치에 주의하고 정적 외곽/내부 벽을 매핑.
 2. 팀에서 성공한 SLAM 설정으로 maps/lab/map.yaml + map.pgm 저장.
 3. 정적 map_server + AMCL + Nav2를 기동하고 map→base TF/도착/취소 검증.
@@ -135,7 +261,7 @@ Fake의 실제 ROS 실행은 Jazzy에서 검증해야 한다. Fake에서는 벽 
    scan waypoint 좌표·yaw를 지정. 중간 경로는 Nav2가 계획. 각 Pose 실제 성공 확인.
    범용 stock launch는 실제 검증 설정이 없어 자동 연결하지 않는다.
 
-### 5-2. 팀원 A: 외부 웹캠
+### 5-2. 외부 웹캠
 1. models/global/best.pt 배치, class rc_car / dummy 확인, 웹캠 고정 및 영상 확보.
 2. 동일 물리 바닥 점을 픽셀과 SLAM map meter로 각각 기록. calibration_points.csv에
    non-collinear fit >=4 + independent check >=2 입력.
@@ -150,7 +276,7 @@ python3 scripts/calibrate_webcam.py --points maps/lab/calibration_points.csv \
    볼 수 있으므로 지도의 벽만으로 웹캠 가림 여부를 단정하지 않는다.
 5. ./run.sh vision-global. ROS 메시지와 알려진 실측 지점 오차 검증.
 
-### 5-3. 팀원 A: 로컬 비전 / 팀원 B: 추종
+### 5-3. 로컬 비전 및 추종 제어
 1. models/local/best.pt와 OAK-D 실제 토픽/CameraInfo/QoS/encoding 확인.
 2. mini_vision/mini_vision/local_detector.py의 infer_and_project hook 구현:
    RGB YOLO → 올바른 registered depth/동기화 → optical 좌표 → base TF → x,y m.
@@ -159,10 +285,10 @@ python3 scripts/calibrate_webcam.py --points maps/lab/calibration_points.csv \
    실제 처리했고 RC카 없음일 때만 detected=false. 입력 자체 없다면 발행하지 않음.
 4. ./run.sh vision-local; 로컬 message 확인. 실제 이전 depth 0.62Hz/RGB 2Hz 관측은
    0.8s depth TTL에서 추종 끊김이 예상된다. 주기/정합 개선 또는 보수적 테스트 파라미터 튜닝.
-5. 팀원 B follow_math.py 또는 follow_controller.py 담당: stand-off, deadband, 방향, max speed,
+5. 주행 모듈 follow_math.py 또는 follow_controller.py: stand-off, deadband, 방향, max speed,
    stale timeout 검증. /mini/cmd_vel/follow만 발행; 실제 하드웨어 직접 publish 금지.
 
-### 5-4. 팀원 C: 추적·예측·검색 전략
+### 5-4. 추적·예측·검색 전략
 1. A의 두 관측 메시지를 기록하고 map 좌표/획득 timestamp 기반으로 동일 rc_car_1 이력 검증.
 2. ctrv.py 기본 MotionHistory.add/estimate/predict 계약 유지. 1점 last, 2점 CV, 3점 이상 CTRV
    비교(필요시 필터 개선). camera source 전환 시 좌표 jump를 속도라고 판단하지 않는다.
@@ -171,7 +297,7 @@ python3 scripts/calibrate_webcam.py --points maps/lab/calibration_points.csv \
 4. ./run.sh test; experiments에 위치 예측 오차 및 재탐색 시간 기록.
    학습 데이터는 모델 훈련/검출 성능 검증용이고 런타임 입력은 각 카메라의 best.pt와 실시간 영상이다.
 
-### 5-5. 팀장 통합 판 (부재 시 팀원 공동 순서)
+### 5-5. 전체 시스템 기동 및 통합 검증
 모든 PC 동일한 공통 YAML과 ROS domain, 실제 Discovery Server 설정 사용.
 ```bash
 ./run.sh control
@@ -180,7 +306,7 @@ python3 scripts/calibrate_webcam.py --points maps/lab/calibration_points.csv \
 ./run.sh follow
 ./run.sh gui
 ```
-각 명령은 담당 PC의 별도 셸. 팀원 B가 검증한 Nav2 실행은 별도.
+각 명령은 해당 호스트의 별도 셸에서 실행한다. 검증된 Nav2 실행 절차는 별도 적용한다.
 ```bash
 ros2 topic info -v /robot6/map
 ros2 topic info -v /robot6/cmd_vel
@@ -191,24 +317,161 @@ ros2 action list -t
 검증 및 정지 조작자 확보 후에만 `./run.sh robot hardware_enabled:=true`로 명시 활성화.
 기본 `./run.sh robot`은 Fake 출력이다. 통신 단절 시 실제 로봇 정지 여부는 별도 현장 검증 필요.
 
-## 6. 공통 계약 핵심
-관측 및 상태 타입은 mini_interfaces. 기존 메시지 필드·토픽·단위 변경 없음.
-v2는 SearchState 및 정적 OccupancyGrid 입력만 추가했다. 인터페이스 변경 후 팀 PC 모두 rebuild.
-- /mini/vision/global/observation, /mini/vision/local/observation: TargetObservation.
-- /mini/control/state: MissionState; /mini/control/mode: ControlState.
-- /mini/control/search: SearchState, scan index/waypoint/zone/prediction/map_ready.
-- /robot6/map (실제 확인): nav_msgs/msg/OccupancyGrid.
-- /robot6/navigate_to_pose (실제 확인): NavigateToPose Action.
-- /mini/cmd_vel/{nav2,follow}: gate 입력. 오직 arbiter가 실제 robot cmd_vel 발행.
-- /mini/control/start, stop: Trigger; 기존 SetTrackingMode 유지; TrackTarget.action은 예약 파일.
-- 모든 timestamp 획득시각 기준, global map meter, local base meter/radian (좌측 양수).
-- 진짜 미검출과 데이터 stale, invalid를 구별한다. 전체 ROS 계약 docs/ROS_CONTRACT.md.
+<a id="interfaces"></a>
+## 6. ROS 2 인터페이스 명세
 
+**원본:** [system.yaml](mini_bringup/config/system.yaml), [search.yaml](mini_bringup/config/search.yaml), [mini_interfaces](mini_interfaces/). [전체 필드·QoS·오류 처리 및 IDL 원문](docs/ROS_CONTRACT.md).
+
+### 6-1. 토픽 연결 및 타입
+
+프로젝트 일반 메시지 R10 = Reliable/Volatile/Keep Last 10. RuntimeMetric BE30 = Best Effort/Volatile/Keep Last 30. 센서 및 TF는 실제 publisher에 맞는 QoS 별도 확인. 외부 장비 토픽명과 frame은 기본 설정 가정이다.
+
+| 토픽 | 메시지 타입 | 발행 → 주요 구독 | QoS / 주기 |
+|---|---|---|---|
+| /robot6/oakd/rgb/image_raw | sensor_msgs/Image | OAK-D → local_detector | Sensor |
+| /robot6/oakd/stereo/image_raw | sensor_msgs/Image | OAK-D → local_detector | Sensor |
+| /robot6/oakd/rgb/camera_info | sensor_msgs/CameraInfo | OAK-D → local_detector | Sensor |
+| /mini/vision/global/observation | TargetObservation | global_detector → controller, recorder | R10 / 타이머 10 Hz |
+| /mini/vision/local/observation | TargetObservation | local_detector → controller, follow, recorder | R10 / RGB callback |
+| /robot6/map | nav_msgs/OccupancyGrid | map_server → controller | Reliable/Transient Local 1 기본 |
+| /tf, /tf_static | tf2_msgs/TFMessage | localization/robot → controller | tf2 |
+| /mini/target/estimate | TargetEstimate | controller → GUI/overlay/recorder | R10 / 10 Hz |
+| /mini/control/state | MissionState | controller → GUI/recorder | R10 / 10 Hz |
+| /mini/control/mode | ControlState | controller → follow/arbiter/GUI/recorder | R10 / 10 Hz |
+| /mini/control/health | HealthState | controller → GUI/recorder | R10 / 10 Hz |
+| /mini/control/search | SearchState | controller → GUI/overlay/recorder | R10 / 10 Hz |
+| /mini/telemetry/runtime | RuntimeMetric | vision/controller/Nav2 adapter/fake → recorder | BE30 / 이벤트 |
+| /mini/cmd_vel/nav2 | geometry_msgs/TwistStamped 기본, Twist 선택 | Nav2 → arbiter/recorder | R10 / Nav2 주기 |
+| /mini/cmd_vel/follow | geometry_msgs/TwistStamped | follow → arbiter/recorder | R10 / 10 Hz |
+| /mini/fake/cmd_vel | geometry_msgs/TwistStamped | arbiter → fake world/fake recorder | R10 / 20 Hz |
+| /robot6/cmd_vel | geometry_msgs/TwistStamped 기본, Twist 선택 | hardware arbiter → robot/real recorder | R10 / 20 Hz |
+| /mini/gui/map_overlay | visualization_msgs/MarkerArray | overlay → RViz | R10 / 4 Hz |
+
+커스텀 메시지 전부 mini_interfaces/msg/ 타입이다. Fake에서는 fake_world가 map, TF, 관측, Nav2 서버/속도 출력을 대신한다. Real/Fake 동시 publisher 금지.
+
+### 6-2. TargetObservation (비전 → 관제/Follow)
+
+~~~text
+std_msgs/Header header
+string source
+string class_name
+string target_id
+bool detected
+float32 confidence
+bool position_valid
+geometry_msgs/Point position
+bool distance_valid
+float32 distance_m
+float32 bearing_rad
+builtin_interfaces/Time depth_stamp
+~~~
+
+| 필드 | 고정 웹캠 (global) | 로봇 RGB-D (local) |
+|---|---|---|
+| header.stamp | USB 수신 시각 (획득 대용) | RGB 획득 stamp |
+| header.frame_id | map | base_link |
+| source | global | local |
+| class_name, target_id | rc_car, rc_car_1 | rc_car, rc_car_1 |
+| detected, confidence | 검출 여부, [0,1] | 검출 여부, [0,1] |
+| position_valid / position | true + map x/y (m) 필요 | base x/y (m) 기록 가능 |
+| distance_valid / distance_m / bearing_rad | 사용하지 않음 | true + 수평 거리(m), 좌측 양수(rad) |
+| depth_stamp | 사용하지 않음 | 대응 depth 획득 stamp 필수 |
+
+관제는 confidence >=0.60, 유효 timestamp, source/type/frame/ID 및 서로 다른 연속 2개 positive frame을 요구한다. local은 depth TTL 및 RGB-depth skew도 검증한다. global/ local은 독립 관측으로 관리하며 source가 바뀐 경우 좌표 이력의 갑작스러운 차이에 유의한다.
+
+| 상황 | 발행 계약 |
+|---|---|
+| 정상 검출 + 좌표 계산 완료 | detected=true, 해당 metric flag=true |
+| 검출했으나 depth/TF/Homography 불확실 | detected=true, metric flag=false |
+| 정상 처리했지만 RC카 미검출 | detected=false, metric flag=false |
+| 센서/추론 실패 또는 미구현 | 새 관측을 발행하지 않음 → TTL 만료 후 stale |
+
+실제 local hook은 아직 None을 반환한다. 정상 미검출을 위조하면 관제가 잘못 탐색할 수 있으므로 금지한다.
+
+### 6-3. 관제 상태 메시지
+
+| 타입 | 주요 필드 (원본 IDL 링크) | 사용처 |
+|---|---|---|
+| [TargetEstimate](mini_interfaces/msg/TargetEstimate.msg) | valid, global_visible, local_visible, selected_source, position_valid/position, local_valid/distance_m/bearing_rad, velocity_valid/velocity, moving, last_seen | 관측 선택, 위치/속도 확인 |
+| [MissionState](mini_interfaces/msg/MissionState.msg) | state, reason, tracking_enabled, target_id | FSM의 의도/상태 |
+| [ControlState](mini_interfaces/msg/ControlState.msg) | mode, epoch, enabled, reason | 실제 주행 제어권 |
+| [HealthState](mini_interfaces/msg/HealthState.msg) | global_fresh, local_fresh, localization_ok, nav_ready, fault, detail | 상태 진단 |
+| [SearchState](mini_interfaces/msg/SearchState.msg) | map_ready, active, phase, waypoint_id, zone, scan_index, scan_total, prediction_valid/prediction, detail | waypoint, scan 진행 및 예측 위치 |
+| [RuntimeMetric](mini_interfaces/msg/RuntimeMetric.msg) | source, event, status, detail, capture_stamp, duration_ms, capture_age_ms, rgb_depth_skew_ms, payload_bytes, width/height/encoding, pose_valid/x/y/yaw | 진단 전용, FSM 제어 입력 금지 |
+
+헤더와 유효성 flag를 확인하지 않고 0으로 채워진 좌표를 실제 값으로 해석하지 않는다. TargetEstimate의 visible은 사용자 화면의 raw detection이 아니라 usable 판정, 위치는 map m, 속도 map m/s. SearchState scan_index는 0-based, prediction은 map 위치 힌트이다.
+
+### 6-4. 서비스 및 액션
+
+| 이름 | 타입 | 요청 / 응답 | 서버 |
+|---|---|---|---|
+| /mini/control/start | std_srvs/srv/Trigger | 빈 요청 / success,message | mini_controller |
+| /mini/control/stop | std_srvs/srv/Trigger | 빈 요청 / success,message | mini_controller |
+| /mini/control/set_tracking | mini_interfaces/srv/SetTrackingMode | enabled(bool) / success,message | mini_controller |
+| /robot6/navigate_to_pose | nav2_msgs/action/NavigateToPose | map PoseStamped(x,y,yaw quaternion) / action status, cancel, result | Nav2 또는 Fake |
+| TrackTarget.action | mini_interfaces/action/TrackTarget | target_id,timeout_sec / success,message; feedback state,distance_m | 예약 정의, 서버 미제공 |
+
+Nav2 goal은 controller의 adapter만 소유한다. 한 번에 하나의 outstanding goal, 취소 요청 후 terminal 결과 확인 전 FOLLOW 금지. 5초 취소 타임아웃 등 오류 시 FAULT/HOLD. 스캔은 waypoint 위치 및 방향을 동일 Nav2 action으로 실행한다.
+
+### 6-5. 제어 모드 및 Watchdog
+
+| ControlState.mode | 의미 | 승인 속도 |
+|---|---|---|
+| 0 HOLD | 대기, 거리 유지, 스캔 dwell, 취소 대기, 실패/장애 | 0 |
+| 1 NAV2 | 접근 및 waypoint 이동 | /mini/cmd_vel/nav2 |
+| 2 FOLLOW | 검증된 로컬 관측 기반 추종 | /mini/cmd_vel/follow |
+
+Gate는 enabled=false, stale mode, stale command, 미승인 stream 및 비유한 명령을 차단한다. mode/epoch 변경 시 과거 command cache 폐기. Stamped command는 switch 이후 stamp 검증. 목표 방향에 따라 angular.z(rad/s), forward linear.x(m/s) 사용. 실제 속도 최종 송신자는 arbiter 하나만 있어야 한다. 소프트웨어 watchdog는 하드웨어 안전 장치를 대체하지 않는다.
+
+| 공통 파라미터 | 기본값 | 적용 |
+|---|---|---|
+| TTL: global / local RGB / depth | 1.5 / 1.0 / 0.8 s | stale 판정 |
+| RGB-depth skew | 0.30 s | 대응 depth 검사 |
+| confidence / stable_frames | 0.60 / 2 | 안정화 |
+| desired_distance / deadband | 0.60 / 0.10 m | 거리 유지 |
+| goal update interval / distance | 1.0 s / 0.25 m | 접근 목표 갱신 |
+| pose TTL | 1.0 s | TF 검증 |
+| command TTL / mode TTL | 0.4 / 0.6 s | Gate |
+| switch HOLD | 0.5 s | 제어 전환 |
+| linear / angular limit | 0.10 m/s / 0.45 rad/s | 최종 속도 제한 |
+| search duration / dwell / negative frames | 180 s / 2 s / 2 | 재탐색 제한 및 확인 |
+| prediction horizon / history age | 2 / 8 s | CV/CTRV 검색 힌트 |
+
+기본값은 YAML과 동일하며 장비 및 맵 검증 전의 초기값이다.
+
+### 6-6. 개발자 인터페이스 확인
+
+~~~bash
+source /opt/ros/jazzy/setup.bash
+source install/setup.bash
+ros2 interface show mini_interfaces/msg/TargetObservation
+ros2 interface show mini_interfaces/msg/ControlState
+ros2 interface show mini_interfaces/msg/RuntimeMetric
+ros2 topic info -v /mini/vision/local/observation
+ros2 topic echo /mini/control/mode
+ros2 action list -t
+ros2 service list
+~~~
+
+전체 필드별 단위·부호·유효성 규칙·예외 처리·IDL 원문은 [ROS_CONTRACT.md](docs/ROS_CONTRACT.md)를 기준으로 확인하고 개발한다.
+
+<a id="validation"></a>
 ## 7. 테스트 및 합격 기준
 `./run.sh test`는 ROS 없이 실행되는 독립 테스트. docs/VALIDATION.md의 최신 결과 확인.
 실물 테스트 순서: 카메라별 정지 RC카 → 벽 너머 웹캠만 탐지 → 둘 다 안 보임 → 탐색 및 스캔 →
 RC카 이동/정지·재이동 → 유실/재탐색 → 센서 끊김/STOP.
 평가: 미션 10회 성공률, 발견/접근/재탐색 시간, 위치 오차, 거리 MAE, 제어권 전환 및 정지 지연.
+
+| 시나리오 | 기대 동작 / 합격 기준 |
+|---|---|
+| global에서만 RC카 탐지 | 벽을 직접 통과하지 않는 stand-off 접근 |
+| local에서만 탐지 | 유효 거리/방향 및 통로 기준 Follow/HOLD |
+| 초기 사각지대 | fresh negative + map/TF → 검증 waypoint 순회, scan dwell |
+| 이동 중 RC카 소실 | 기존 goal 취소 → 탐색 → 새 관측으로 재획득 |
+| 통신 또는 센서 단절 | TTL 만료, 비승인 속도 차단, 정지 확인 |
+| 복수 START/STOP | trial 분리, 이전 데이터 보존, 실제 성공 여부 수동 판정 |
+
+상세 재현 절차: [TEST_PLAN.md](docs/TEST_PLAN.md).
 모든 Fake/단위 결과와 실제 실험 결과 구분. Nav2 경로와 실제 정지 확인이 되기 전 실물 모션 금지.
 
 ## 8. 알려진 미완료/제한
@@ -217,10 +480,13 @@ RC카 이동/정지·재이동 → 유실/재탐색 → 센서 끊김/STOP.
 - StaticGrid 검사는 정적 지도 기반 보수적 사전 필터, 실제 Nav2 planner/costmap 및
   로봇 안전을 대신하지 않는다. 동적 객체 및 높이별 가림은 자동 모델링하지 않는다.
 - CTRV는 관측 이력 기반 단기 후보 우선순위용, 목표점으로 직행하지 않는다.
-- Python 독립 테스트는 실행했고, ROS 2 Jazzy/colcon/실물은 이 작성 환경에 없어 미검증.
-- GitHub push/merge 수행하지 않았다. 팀 repo에 공통 파일을 먼저 추가 후 담당 브랜치 생성.
+- 독립 테스트 및 ROS/실물 검증 상태는 docs/VALIDATION.md에 명시한다.
+- 개발 브랜치의 변경은 회귀 테스트와 인터페이스 리뷰를 거쳐 main에 통합한다.
 
-## 9. V3 자동 실험 데이터 기록 (팀장 부재 중 필수)
+<a id="experiments"></a>
+## 9. 자동 실험 데이터 기록 및 성능 평가
+
+출력은 실행별 고유 폴더에 보존한다. Fake, real, unit test의 데이터는 분리하며 운영자가 성공/실패를 명시한다.
 검증 데이터를 실행별로 누적하도록 experiment_recorder가 control/fake launch에서 기본 자동 실행.
 읽기 전용 Subscriber이며 raw image 구독하지 않는다. ./run.sh test도 독립 실행별 케이스 결과 및
 소요 시간, runner log 자동 저장.
@@ -238,13 +504,34 @@ launch console RUN_RECORD=... 경로 확인. 상세 파일/변수/이용법:
 시험 종류 fake/real/unclassified 구분. 매 검증 후 실제 결과 파일 확인.
 STOP 후 operator 판정, 그래프 및 종합표:
 ~~~bash
-RUN=experiments/runs/<실제_세션명>
+RUN="experiments/runs/실제_세션명"  # 실제 경로로 변경
 ./run.sh result "$RUN" T001 success --notes "팀 합의 기준 충족"
 ./run.sh plot "$RUN" --trial T001
 ./run.sh summarize experiments/runs --output experiments/summaries/trials.csv
 # Optional: 별도 same domain으로 저대역폭 rosbag
 ./run.sh bag fake
 ~~~
-두 GPU PC 각각: ./run.sh profile --label <역할> --interface <실제 NIC> --duration 120
+각 GPU 호스트에서 ./run.sh profile --label vision --interface wlan0 --duration 120 실행
+(인터페이스 이름은 실제 NIC로 변경).
 profile/ROS launch logs는 각 실행 PC에 생성, 팀 공유 저장소로 모아야 함.
 CSV 원본 수정 금지. measured/predicted/synthetic/physical 구분.
+
+그래프 출력: runtime_fps.png (프레임 수신/처리 시간), control_distance.png
+(제어 모드·관측 거리·속도 명령), map_trajectory.png (로봇 및 목표 추정 궤적).
+
+
+## 10. 개발 문서
+
+| 문서 | 내용 |
+|---|---|
+| [ARCHITECTURE.md](docs/ARCHITECTURE.md) | FSM 전이와 정적 지도 탐색 조건 |
+| [ROS_CONTRACT.md](docs/ROS_CONTRACT.md) | node/topic/service/action ledger, 모든 IDL, 필드/단위/QoS |
+| [TEAM_TASKS.md](docs/TEAM_TASKS.md) | 모듈별 구현 범위 및 검증 기준 |
+| [TEAM_CONTRACT.md](docs/TEAM_CONTRACT.md) | 공통 인터페이스 변경 및 Git 작업 규칙 |
+| [MODEL_RUNTIME.md](docs/MODEL_RUNTIME.md) | YOLO 모델 준비 및 런타임 |
+| [VISION_NETWORK.md](docs/VISION_NETWORK.md) | 영상 FPS, Wi-Fi, GPU 계측 |
+| [TEST_PLAN.md](docs/TEST_PLAN.md) · [VALIDATION.md](docs/VALIDATION.md) | 테스트 시나리오 및 검증 결과 |
+| [실험 가이드](experiments/README.md) | CSV, JSON, 그래프, 실행별 데이터 분석 |
+| [AGENTS.md](AGENTS.md) | 구현 범위, 검증 증적 및 문서 규칙 |
+
+도식은 저장소의 [Graphviz 원본](docs/readme_assets/)에서 재생성할 수 있다: dot -Tsvg input.dot -o output.svg.

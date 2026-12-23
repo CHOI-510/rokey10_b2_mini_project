@@ -1,0 +1,16 @@
+digraph G {
+ graph [rankdir=TB,bgcolor="#f8fafc",pad=0.3,nodesep=0.4,ranksep=0.65,fontname="DejaVu Sans",label="DEPLOYMENT  |  Proposed two-GPU layout",labelloc=t,fontsize=22,fontcolor="#14253b"];
+ node [shape=box,style="rounded,filled",fontname="DejaVu Sans",fontsize=13,color="#94a3b8",fillcolor="white",fontcolor="#14253b",margin="0.18,0.14"];
+ edge [color="#64748b",arrowsize=0.7,fontname="DejaVu Sans",fontsize=11,fontcolor="#334155"];
+ robot [label="TurtleBot4\nOAK-D / LiDAR / odometry / TF\nRobot-side velocity arbiter (validate placement)",fillcolor="#dbeafe",color="#2563eb"];
+ usb [label="Fixed webcam\nUSB, native resolution"];
+ {rank=same; a [label="RTX 3060 host (recommended)\nvision-global + control + GUI\nNav2 / localization if capacity permits\nExperiment Recorder",fillcolor="#dcfce7",color="#16a34a"]; b [label="RTX 4070 host (recommended)\nvision-local + follow\nRGB-D acquisition & projection\nOne inference subscriber per stream",fillcolor="#dcfce7",color="#16a34a"];}
+ robot->b [label="RGB / registered depth / CameraInfo\nWi-Fi / sensor QoS"];
+ usb->a [label="local video; no ROS raw broadcast"];
+ robot->a [label="LiDAR / odom / TF",dir=both];
+ a->b [label="ControlState",dir=forward];
+ b->a [label="TargetObservation + RuntimeMetric"];
+ b->robot [label="follow cmd",style=dashed,constraint=false]; a->robot [label="Nav2 cmd + mode",style=dashed,constraint=false];
+ s [label="Same ROS_DOMAIN_ID / compatible DDS\nSynchronized host clocks · real topic & QoS verification\nHost profiling on both PCs; record low-volume topics only",fillcolor="#fef3c7"];
+ a->s [style=dotted];b->s [style=dotted];
+}

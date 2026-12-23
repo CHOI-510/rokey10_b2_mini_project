@@ -18,3 +18,6 @@ MINI_CONFIG, MINI_SEARCH로 현장 파일 지정 가능. ROS_DOMAIN_ID 및 Disco
 control/fake launch record:=true, scenario:=..., output_dir:=experiments/runs.
 Control run_kind:=real explicit; fake automatically fake. Per-role ROS_LOG_DIR unique unless
 externally supplied. run.sh profile/result/plot/summarize/bag documented in experiments/README.md.
+
+## 공통 연동 계약
+장비별 실행 배치: [전체 시스템 아키텍처](../README.md#architecture). 토픽·QoS: [ROS 계약](../docs/ROS_CONTRACT.md).

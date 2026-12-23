@@ -1,0 +1,16 @@
+digraph G {
+ graph [rankdir=TB, bgcolor="#f8fafc", pad=0.25, nodesep=0.45, ranksep=0.47, fontname="DejaVu Sans", label="INTERFACE CONTRACT  |  Perception, decision and actuation", labelloc=t, fontsize=21, fontcolor="#14253b"];
+ node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=13, color="#94a3b8", fillcolor="white", fontcolor="#14253b", margin="0.16,0.11"];
+ edge [color="#64748b", arrowsize=0.75, fontname="DejaVu Sans", fontsize=11, fontcolor="#334155"];
+ {rank=same; g [label="GLOBAL\nmap frame\nposition_valid + x, y (m)",fillcolor="#e0f2fe"]; l [label="LOCAL\nbase_link frame\ndistance_valid + d (m), bearing (rad)\nRGB stamp + depth_stamp",fillcolor="#e0f2fe"];}
+ valid [label="TargetObservation\nsource / rc_car / rc_car_1\nconfidence >= 0.60, freshness, distinct frames\nNEGATIVE != INVALID != STALE",fillcolor="#dbeafe",color="#2563eb"];
+ g->valid [label="/mini/vision/global/observation"]; l->valid [label="/mini/vision/local/observation"];
+ c [label="FSM + map / TF + CV / CTRV\nTargetEstimate / MissionState / SearchState / HealthState",fillcolor="#dcfce7",color="#16a34a"];
+ valid->c;
+ {rank=same; n [label="NAV2\nNavigateToPose Goal(map x,y,yaw)\naccepted / result / cancel"]; f [label="FOLLOW\nlocal distance and direction\nTwistStamped (linear.x, angular.z)"]; m [label="ControlState\nHOLD=0 | NAV2=1 | FOLLOW=2\nepoch / enabled / stamp",fillcolor="#fef3c7",color="#d97706"];}
+ c->n; c->f; c->m;
+ gate [label="Velocity arbiter\nOnly granted stream; fresh mode & command\nTransition: HOLD + discard prior command\nStale / invalid / disabled -> zero",fillcolor="#fee2e2",color="#dc2626"];
+ n->gate [label="/mini/cmd_vel/nav2"]; f->gate [label="/mini/cmd_vel/follow"]; m->gate [label="/mini/control/mode"];
+ {rank=same; fake [label="FAKE\n/mini/fake/cmd_vel",fillcolor="#dbeafe"]; real [label="REAL (explicit opt-in)\n/robot6/cmd_vel",fillcolor="#dbeafe"];}
+ gate->fake [label="default"]; gate->real [label="hardware_enabled:=true"];
+}

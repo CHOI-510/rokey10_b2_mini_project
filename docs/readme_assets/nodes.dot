@@ -1,0 +1,30 @@
+digraph G {
+ graph [rankdir=TB, bgcolor="#f8fafc", pad=0.25, nodesep=0.30, ranksep=0.55, fontname="DejaVu Sans", label="ROS 2 NODE TOPOLOGY  |  Real-mode interfaces", labelloc=t, fontsize=22, fontcolor="#14253b", splines=polyline];
+ node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=13, color="#94a3b8", fillcolor="white", fontcolor="#14253b", margin="0.16,0.12"];
+ edge [color="#64748b", arrowsize=0.7, fontname="DejaVu Sans", fontsize=10, fontcolor="#334155"];
+ {rank=same; usb [label="Fixed USB webcam", fillcolor="#e0f2fe"]; oak [label="TurtleBot OAK-D\nRGB / depth / CameraInfo", fillcolor="#e0f2fe"]; map [label="SLAM map + localization TF\nExternal map_server / AMCL", fillcolor="#e0f2fe"]; operator [label="Operator / CLI"];}
+ {rank=same; g [label="mini_global_detector\nYOLO + Homography"]; l [label="mini_local_detector\nRGB-D projection hook"]; dash [label="mini_dashboard"];}
+ usb->g; oak->l [label="Image / CameraInfo"];
+ c [label="mini_controller\nTargetManager · MotionHistory\nMissionFSM · SearchManager · Nav2Client\n10 Hz", fillcolor="#dcfce7",color="#16a34a",penwidth=1.6];
+ g->c [label="global/observation\nTargetObservation"];
+ l->c [label="local/observation\nTargetObservation"];
+ map->c [label="OccupancyGrid / TF"];
+ operator->c [label="start / stop / set_tracking"];
+ dash->c [label="Trigger",constraint=false,style=dashed];
+ {rank=same; nav [label="External Nav2\nNavigateToPose action server"]; f [label="mini_follow\n10 Hz"]; mark [label="mini_map_overlay\n4 Hz"]; rec [label="mini_experiment_recorder\nCSV / JSON",fillcolor="#fef3c7"];}
+ c->nav [label="goal / cancel",dir=both];
+ c->f [label="ControlState"];
+ l->f [label="local/observation"];
+ c->dash [label="Mission / Mode / Estimate / Health / Search",constraint=false];
+ c->mark [label="Estimate / Search"];
+ c->rec [label="Controller states + metrics",style=dashed];
+ g->rec [label="observation + metrics",style=dashed,constraint=false];
+ l->rec [label="observation + metrics",style=dashed,constraint=false];
+ {rank=same; gate [label="mini_velocity_arbiter\n20 Hz; mode / TTL / clamp",fillcolor="#fee2e2",color="#dc2626"]; rviz [label="RViz\nMarkerArray"];}
+ c->gate [label="ControlState / mode"];
+ nav->gate [label="/mini/cmd_vel/nav2"];
+ f->gate [label="/mini/cmd_vel/follow"];
+ mark->rviz;
+ robot [label="TurtleBot4\n/robot6/cmd_vel (verified opt-in)",fillcolor="#dbeafe", color="#2563eb"];
+ gate->robot [label="single final publisher"];
+}

@@ -9,13 +9,13 @@
 - Synthetic occupancy math, approach across wall, no false hold, fake route LOS, occlusion-in-footprint,
   unreachable point filtering, negative vs stale/invalid, post-arrival negative distinct frames,
   search timeout, old result guard, reacquire and prediction hint: independent tests PASS.
-- ROS 2 Jazzy unavailable in authoring environment: colcon build, generated ROS interface
+- ROS 2 Jazzy unavailable in the offline validation environment: colcon build, generated ROS interface
   interoperability, ROS fake runtime/action cancellation, physical motion tests NOT RUN.
 - Real map/calibration, actual topic/QoS/TF, YOLO weights/local projection hook, Nav2 parameters/remap
   not supplied or validated. No real waypoint coordinates inferred from photo.
 - No physical success rate claimed. Static map checks are conservative approximations, not safety certification.
 - Team distribution: A both camera detection/coordinate conversion; B Nav2/scan/actual motion following;
-  C map tracking/CTRV/search ranking; team lead prebuilt FSM/arbiter/bringup. See TEAM_TASKS.md.
+  C map tracking/CTRV/search ranking; system integration owns FSM/arbiter/bringup. See TEAM_TASKS.md.
 
 # v3 validation — 2026-12-23
 - Python unittest: 65/65 PASS (includes eight recorder tests). Latest raw log and
@@ -25,7 +25,11 @@
 - Offline synthetic smoke: trial finalization, outcome append, aggregate CSV, three
   PNG plots, host profile CSV generation: PASS. Synthetic trial marked invalid;
   no real performance or success result inferred.
-- ROS 2 Jazzy unavailable here. colcon build, live ROS fake recorder/diagnostic
+- ROS 2 Jazzy unavailable in the offline validation environment. colcon build, live ROS fake recorder/diagnostic
   transport, cameras, GPU/Wi-Fi profile, actual Nav2/robot movement: NOT RUN.
-- Actual local projection/inference hook and camera calibration still team-owned.
+- Actual local projection/inference hook and camera calibration require hardware integration and validation.
   See VISION_NETWORK.md and individual package READMEs.
+
+## Documentation review
+- Documentation revisions preserve executable code, interfaces and configuration byte-for-byte.
+- Regression test: 65/65 PASS after documentation review.

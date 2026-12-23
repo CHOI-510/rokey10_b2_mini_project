@@ -48,7 +48,7 @@ record:=false로 필요시 끌 수 있지만 평가 시 기본 ON.
 
 ## 결과 판정 및 그래프
 ~~~bash
-RUN=experiments/runs/<실제 세션 이름>
+RUN="experiments/runs/실제_세션명"  # 실제 경로로 변경
 # STOP 후 trials.json에서 trial_id 확인
 ./run.sh result "$RUN" T001 success --notes "벽 너머 접근 후 거리 유지 확인"
 ./run.sh result "$RUN" T002 failure --notes "depth stale로 정지"

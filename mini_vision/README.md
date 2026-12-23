@@ -1,4 +1,4 @@
-# mini_vision — 팀원 A (두 카메라 검출 및 좌표화)
+# mini_vision — 고정 및 로봇 카메라 검출·좌표 변환
 학습 데이터 대신 실시간 영상과 각각 best.pt를 사용. models/global/best.pt와
 models/local/best.pt, model.names에 rc_car/dummy 실제 이름 확인. 모델/venv 경로는 YAML.
 - global_detector.py: 외부 웹캠 YOLO bbox bottom contact → validated Homography → map x/y m.
@@ -23,3 +23,6 @@ frame_receive: timestamp/raw size/dtype bytes; frame_process: total callback ela
 Global model_inference: model.predict wall time. Local hook must emit same event around actual model
 call. Unimplemented hook emits unavailable, never fake true/false. Separate depth receipts and valid
 RGB-depth skew. Verify acquisition clocks. See docs/VISION_NETWORK.md.
+
+## 공통 연동 계약
+관측 메시지 필드·좌표·timestamp·실패 표현은 [ROS 인터페이스 3절](../docs/ROS_CONTRACT.md#3-메시지-필드와-유효성)을 따른다.

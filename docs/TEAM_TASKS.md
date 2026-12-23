@@ -1,7 +1,7 @@
-# 팀원 3명 상세 작업 인수인계 (팀장 목~일 부재)
-팀장이 공통 인터페이스와 FSM 통합 판을 출발 전에 고정해 놓는다. 팀원은 자기 파일만 작업.
-목~일에 팀장 승인을 기다리지 않아도 공통 계약에 맞는 구현/검증 가능. 충돌 없는 담당별 독립 PR.
-새 인터페이스 변경은 되도록 금지; 정말 불가피할 때 변경 제안 문서만 남기고 합의 후 적용.
+# 모듈별 개발 명세 및 검증 기준
+공통 인터페이스와 FSM을 기반으로 기능별 독립 개발 및 검증을 수행한다.
+각 모듈은 지정된 파일의 구현 범위를 준수하며, 변경 사항은 독립 PR로 검토한다.
+공통 인터페이스 변경이 필요한 경우 변경 제안 및 영향 분석 후 별도 리뷰를 거친다.
 
 ## 공통 시작/협업
 - 공통 파일 main 확보 → 각자 feature 브랜치. `./run.sh test`, ROS PC에서 `./run.sh build`.
@@ -14,10 +14,10 @@
 
 | 담당 | 핵심 작업 | 브랜치 |
 |---|---|---|
-| A | 두 카메라 모델 추론 및 좌표변환 | feature/vision-coordinate |
-| B (Nav2 희망자) | SLAM/Nav2·접근·재탐색 스캔 주행·Follow | feature/navigation-follow |
-| C | RC카 추적 상태 추정, CTRV, 유실 시 탐색 우선순위 | feature/target-tracking |
-| 팀장 | interface/FSM/제어권/bringup/fake/GUI 및 기본 구현 | main/통합 골격 |
+| A | 두 카메라 모델 추론 및 좌표변환 | feat/vision |
+| B — 주행 제어 | SLAM/Nav2·접근·재탐색 스캔 주행·Follow | feat/navigation |
+| C | RC카 추적 상태 추정, CTRV, 유실 시 탐색 우선순위 | feat/tracking |
+| 시스템 통합 | interface/FSM/제어권/bringup/fake/GUI 및 기본 구현 | feat/integration |
 
 ## A — 두 카메라 검출/좌표 변환
 - 수정: mini_vision/mini_vision/global_detector.py, homography.py, local_detector.py;
@@ -67,10 +67,10 @@
   Waypoint 좌표/heading은 A,B가 실제 맵/시야 검증한 목록만 쓰며 C가 현장과 함께 선택.
 - 완료: 동일 시계열에서 last/CV/CTRV 예측 오차 비교, 모서리 회전·유실·재탐지 검증,
   테스트 결과/실험 CSV, 순위 재현성. 안전 목표점은 관제/지도가 필터링, 실제 모션은 B.
-- A가 모델 inference까지 연결이 어렵다면 C가 단독 샘플 영상 YOLO 결과/프레임 주기 검수 지원.
-  파일 분리 협의 후 개발. CTRV 구현이 늦어도 현재 baseline으로 통합 가능.
+- 비전 및 추적 모듈의 경계는 샘플 영상의 검출 결과와 프레임 주기로 검증한다.
+  추적 알고리즘 비교는 기존 baseline을 기준으로 수행한다.
 
-## 팀장 고정 판 (부재 시 수정 최소화)
+## 시스템 통합 및 공통 모듈 관리
 - mini_interfaces, mini_common, mini_control FSM/controller/goal/Nav2 adapter/gate,
   mini_bringup/run.sh, mini_fake, mini_gui. 기존 공통 인터페이스 호환 유지.
 - 실제 지도, 보정값, Waypoint, topic 및 QoS는 팀원 A/B/C가 같은 yaml을 공유하며 값만 채움.
@@ -78,7 +78,7 @@
   → moving follow → loss reacquire. 문제가 생기면 해당 파트만 교체; 공통 FSM 무단 변경 금지.
 - 각 변경 PR에 파일 범위, 재현 명령, 실제 확인 여부, 테스트 로그, 알려진 제약 기록.
 
-## v3 — 부재 중 데이터 증적
+## 실험 데이터 및 검증 증적
 A: frame_receive/frame_process hook 유지; local 실제 predict 구현 시 model_inference 타이밍.
 실제 RGB/Depth FPS, size/encoding, skew, GPU profile 보존.
 B: Nav2 request/terminal/cancel 및 final command, map TF pose recorder 확인. real kind 명시,
