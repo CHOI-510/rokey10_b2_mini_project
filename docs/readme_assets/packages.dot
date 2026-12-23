@@ -1,17 +1,17 @@
 digraph G {
- graph [rankdir=TB, splines=polyline, bgcolor="#f8fafc", pad=0.3, nodesep=0.35, ranksep=0.5, fontname="DejaVu Sans", label="PACKAGE ARCHITECTURE  |  9 ROS 2 packages", labelloc=t, fontsize=22, fontcolor="#14253b"];
- node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=13, color="#94a3b8", fillcolor="#ffffff", fontcolor="#14253b", margin="0.19,0.14"];
- edge [color="#64748b", arrowsize=0.7, fontname="DejaVu Sans", fontsize=10];
- bring [label="mini_bringup\nLaunch / system.yaml / search.yaml", fillcolor="#dbeafe", color="#2563eb"];
- {rank=same; vis [label="mini_vision\nGlobal & local detector"]; con [label="mini_control\nFSM / scan execution / gate / recorder", fillcolor="#dcfce7", color="#16a34a"]; nav [label="mini_navigation\nNav2 integration / local follow"]; gui [label="mini_gui\nDashboard / map markers"]; fake [label="mini_fake\nSynthetic map / vision / Nav2"];}
- bring -> {vis con nav gui fake} [label="launch"];
- track [label="mini_tracking\nCTRV / search ranking (Python library)",fillcolor="#dcfce7",color="#16a34a"];
- con -> track [label="Python API / dependency"];
- con -> nav [label="package dependency", style=dashed, constraint=false];
- common [label="mini_common\nGeometry / freshness / config / grid / metrics", fillcolor="#e0f2fe"];
- intf [label="mini_interfaces\n7 messages + 1 service + 1 reserved action", fillcolor="#fef3c7", color="#d97706"];
+ graph [rankdir=TB, splines=polyline, bgcolor="#f8fafc", pad=0.3, nodesep=0.35, ranksep=0.5, fontname="Noto Sans CJK KR", label="패키지 구성도  |  ROS 2 패키지 9개", labelloc=t, fontsize=22, fontcolor="#14253b"];
+ node [shape=box, style="rounded,filled", fontname="Noto Sans CJK KR", fontsize=13, color="#94a3b8", fillcolor="#ffffff", fontcolor="#14253b", margin="0.19,0.14"];
+ edge [color="#64748b", arrowsize=0.7, fontname="Noto Sans CJK KR", fontsize=10];
+ bring [label="mini_bringup\n통합 실행 / 공통 설정", fillcolor="#dbeafe", color="#2563eb"];
+ {rank=same; vis [label="mini_vision\n고정 웹캠·터틀봇 비전"]; con [label="mini_control\nFSM·탐색 실행·제어권·기록", fillcolor="#dcfce7", color="#16a34a"]; nav [label="mini_navigation\nNav2 연동·거리 추종"]; gui [label="mini_gui\n관제 화면·지도 표시"]; fake [label="mini_fake\n합성 지도·비전·Nav2"];}
+ bring -> {vis con nav gui fake} [label="실행"];
+ track [label="mini_tracking\nCTRV·탐색 순위 (Python 라이브러리)",fillcolor="#dcfce7",color="#16a34a"];
+ con -> track [label="Python API / 의존성"];
+ con -> nav [label="패키지 의존성", style=dashed, constraint=false];
+ common [label="mini_common\n좌표·유효시간·설정·지도·계측", fillcolor="#e0f2fe"];
+ intf [label="mini_interfaces\n메시지 7종·서비스 1종·예약 액션 1종", fillcolor="#fef3c7", color="#d97706"];
  {vis con nav gui fake} -> common;
  {vis con nav gui fake} -> intf [style=dashed];
  common -> intf;
- bring -> common [label="manifest dependency",style=dashed,constraint=false];
+ bring -> common [label="패키지 의존성",style=dashed,constraint=false];
 }

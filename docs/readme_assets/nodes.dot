@@ -1,35 +1,35 @@
 digraph G {
- graph [rankdir=TB, bgcolor="#f8fafc", pad=0.25, nodesep=0.30, ranksep=0.55, fontname="DejaVu Sans", label="ROS 2 NODE TOPOLOGY  |  Real-mode interfaces", labelloc=t, fontsize=22, fontcolor="#14253b", splines=polyline];
- node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=13, color="#94a3b8", fillcolor="white", fontcolor="#14253b", margin="0.16,0.12"];
- edge [color="#64748b", arrowsize=0.7, fontname="DejaVu Sans", fontsize=10, fontcolor="#334155"];
- {rank=same; usb [label="Fixed USB webcam", fillcolor="#e0f2fe"]; oak [label="TurtleBot OAK-D\nRGB / depth / CameraInfo", fillcolor="#e0f2fe"]; map [label="SLAM map + localization TF\nExternal map_server / AMCL", fillcolor="#e0f2fe"]; operator [label="Operator / CLI"];}
- {rank=same; g [label="mini_global_detector\nYOLO + Homography"]; l [label="mini_local_detector\nRGB-D projection hook"]; dash [label="mini_dashboard"];}
- usb->g; oak->l [label="Image / CameraInfo"];
- c [label="mini_controller\nTargetManager · tracking API\nMissionFSM · SearchManager · Nav2Client\n10 Hz", fillcolor="#dcfce7",color="#16a34a",penwidth=1.6];
- track [label="mini_tracking library\nMotionHistory / search_strategy\nIn-process (not a ROS node)",fillcolor="#dcfce7"];
- c->track [label="Python calls / results",dir=both,style=dashed];
+ graph [rankdir=TB, bgcolor="#f8fafc", pad=0.25, nodesep=0.30, ranksep=0.55, fontname="Noto Sans CJK KR", label="ROS 2 노드 구성도  |  실물 연동", labelloc=t, fontsize=22, fontcolor="#14253b", splines=polyline];
+ node [shape=box, style="rounded,filled", fontname="Noto Sans CJK KR", fontsize=13, color="#94a3b8", fillcolor="white", fontcolor="#14253b", margin="0.16,0.12"];
+ edge [color="#64748b", arrowsize=0.7, fontname="Noto Sans CJK KR", fontsize=10, fontcolor="#334155"];
+ {rank=same; usb [label="고정 USB 웹캠", fillcolor="#e0f2fe"]; oak [label="TurtleBot OAK-D\nRGB / depth / CameraInfo", fillcolor="#e0f2fe"]; map [label="SLAM 지도·위치 추정 TF\n외부 map_server / AMCL", fillcolor="#e0f2fe"]; operator [label="운영자 / 명령행"];}
+ {rank=same; g [label="mini_global_detector\n최신 프레임·YOLO·Homography"]; l [label="mini_local_detector\n최신 프레임·RGB-D 좌표변환 훅"]; dash [label="mini_dashboard"];}
+ usb->g; oak->l [label="영상 / 카메라 정보"];
+ c [label="mini_controller\nTargetManager · 추적 API\nMissionFSM · SearchManager · Nav2Client\n10 Hz", fillcolor="#dcfce7",color="#16a34a",penwidth=1.6];
+ track [label="mini_tracking 라이브러리\nMotionHistory / search_strategy\n동일 프로세스 내부 (ROS 노드 아님)",fillcolor="#dcfce7"];
+ c->track [label="Python 호출·결과",dir=both,style=dashed];
  g->c [label="global/observation\nTargetObservation"];
  l->c [label="local/observation\nTargetObservation"];
  map->c [label="OccupancyGrid / TF"];
  operator->c [label="start / stop / set_tracking"];
  dash->c [label="Trigger",constraint=false,style=dashed];
- {rank=same; nav [label="External Nav2\nNavigateToPose action server"]; f [label="mini_follow\n10 Hz"]; mark [label="mini_map_overlay\n4 Hz"]; rec [label="mini_experiment_recorder\nCSV / JSON",fillcolor="#fef3c7"];}
- c->nav [label="goal / cancel",dir=both];
+ {rank=same; nav [label="외부 Nav2\nNavigateToPose 액션 서버"]; f [label="mini_follow\n10 Hz"]; mark [label="mini_map_overlay\n4 Hz"]; rec [label="mini_experiment_recorder\nCSV / JSON",fillcolor="#fef3c7"];}
+ c->nav [label="목표 / 취소",dir=both];
  c->f [label="ControlState"];
  l->f [label="local/observation"];
- c->dash [label="Mission / Mode / Estimate / Health / Search",constraint=false];
- c->mark [label="Estimate / Search"];
- c->rec [label="Controller states + metrics",style=dashed];
- g->rec [label="observation + metrics",style=dashed,constraint=false];
- l->rec [label="observation + metrics",style=dashed,constraint=false];
- {rank=same; gate [label="mini_velocity_arbiter\n20 Hz; mode / TTL / clamp",fillcolor="#fee2e2",color="#dc2626"]; rviz [label="RViz\nMarkerArray"];}
+ c->dash [label="미션·제어권·추정·상태·탐색",constraint=false];
+ c->mark [label="추정·탐색"];
+ c->rec [label="관제 상태·계측",style=dashed];
+ g->rec [label="관측·계측",style=dashed,constraint=false];
+ l->rec [label="관측·계측",style=dashed,constraint=false];
+ {rank=same; gate [label="mini_velocity_arbiter\n20 Hz·제어권·유효시간·상한",fillcolor="#fee2e2",color="#dc2626"]; rviz [label="RViz\nMarkerArray"];}
  c->gate [label="ControlState / mode"];
  nav->gate [label="/mini/cmd_vel/nav2"];
  f->gate [label="/mini/cmd_vel/follow"];
  mark->rviz;
- robot [label="TurtleBot4\n/robot6/cmd_vel (opt-in after verification)",fillcolor="#dbeafe", color="#2563eb"];
- gate->robot [label="single final publisher"];
- nav->rec [label="nav2 cmd",style=dashed,constraint=false];
- f->rec [label="follow cmd",style=dashed,constraint=false];
- gate->rec [label="hardware final cmd (run_kind=real)",style=dashed,constraint=false];
+ robot [label="TurtleBot4\n/robot6/cmd_vel (검증 후 명시적 활성화)",fillcolor="#dbeafe", color="#2563eb"];
+ gate->robot [label="최종 속도 단일 발행"];
+ nav->rec [label="Nav2 속도",style=dashed,constraint=false];
+ f->rec [label="추종 속도",style=dashed,constraint=false];
+ gate->rec [label="실물 최종 속도 (run_kind=real)",style=dashed,constraint=false];
 }

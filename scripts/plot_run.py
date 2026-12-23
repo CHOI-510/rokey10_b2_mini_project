@@ -31,16 +31,27 @@ def main():
     observations=read(a.session,"observation",a.trial);estimate=read(a.session,"estimate",a.trial);cmd=read(a.session,"command",a.trial)
     groups=defaultdict(list)
     for row in runtime:groups[(row["source"],row["event"])].append(row)
-    fig,axs=plt.subplots(2,1,figsize=(10,7),layout="constrained");fig.suptitle(title+" — timing")
+    fig,axs=plt.subplots(3,1,figsize=(10,9),layout="constrained");fig.suptitle(title+" — timing")
     for (source,event),rows in sorted(groups.items()):
-        if event=="frame_receive":
-            buckets=Counter(int(float(r["elapsed_s"])) for r in rows)
+        if event in ("frame_receive","frame_process","frame_drop"):
+            # Published observation events only; unavailable/error/invalid are not output frames.
+            rate_rows=rows if event!="frame_process" else [r for r in rows if r["status"] in ("positive_valid","positive_invalid","negative")]
+            buckets=Counter(int(float(r["elapsed_s"])) for r in rate_rows)
             if buckets:
-                xs=list(range(min(buckets),max(buckets)+1));axs[0].step(xs,[buckets[x] for x in xs],where="post",label=source)
-        if event in ("model_inference","frame_process","tick"):
+                xs=list(range(min(buckets),max(buckets)+1))
+                axs[0].step(xs,[buckets[x] for x in xs],where="post",label=source+":"+("observation" if event=="frame_process" else event))
+        if event in ("model_inference","frame_process","frame_queue_wait","tick"):
             x,y=points(rows,"elapsed_s","duration_ms")
             if x:axs[1].plot(x,y,label=source+":"+event,linewidth=.8)
-    axs[0].set(ylabel="received samples / 1 s");axs[1].set(xlabel="session elapsed (s)",ylabel="local duration (ms)")
+        if event in ("frame_receive","frame_process","frame_queue_wait"):
+            x,y=points(rows,"elapsed_s","capture_age_ms")
+            if x:axs[2].plot(x,y,label=source+":"+event+" age",linewidth=.8)
+        if event=="rgb_depth_pair":
+            x,y=points(rows,"elapsed_s","rgb_depth_skew_ms")
+            if x:axs[2].plot(x,y,label=source+": RGB-depth skew",linewidth=.8)
+    axs[0].set(ylabel="observed events / 1 s")
+    axs[1].set(ylabel="local duration (ms)")
+    axs[2].set(xlabel="session elapsed (s)",ylabel="stamp age / skew (ms)")
     for ax in axs:
         if ax.has_data():ax.legend(loc="best",fontsize=8)
         else:ax.text(.5,.5,"No data recorded",ha="center",transform=ax.transAxes)

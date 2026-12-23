@@ -6,7 +6,7 @@
 
 ![ROS 2 노드 구성도](docs/readme_assets/nodes.svg)
 
-> **검증 범위:** 독립 Python 테스트 70/70 PASS. 실제 ROS 빌드·센서 보정·Nav2·실물 주행은 검증 필요. 학습 모델, 실물 지도 및 실제 waypoint 좌표는 별도 준비한다. [검증 보고서](docs/VALIDATION.md)
+> **검증 범위:** 독립 Python 테스트 82/82 PASS. 실제 ROS 빌드·센서 보정·Nav2·실물 주행은 검증 필요. 학습 모델, 실물 지도 및 실제 waypoint 좌표는 별도 준비한다. [검증 보고서](docs/VALIDATION.md)
 
 **목차:** [프로젝트 개요](#overview) · [개발 분담](#roles) · [시스템 아키텍처](#architecture) · [패키지 구성](#packages) · [설치 및 Fake](#setup) · [실물 통합](#bringup) · [인터페이스](#interfaces) · [검증](#validation) · [실험 기록](#experiments)
 
@@ -134,11 +134,22 @@ sequenceDiagram
 | 실행 장비 | 역할 (권장 배치) |
 |---|---|
 | TurtleBot4 | OAK-D RGB-D, LiDAR, odometry, TF, 최종 velocity arbiter(실물 검증 필요) |
-| RTX 3060 노트북 | USB 고정 웹캠, global YOLO, 관제 (mini_tracking 라이브러리 포함), GUI, recorder; Nav2/측위는 CPU 여유에 따라 배치 |
-| RTX 4070 노트북 | OAK-D RGB-D 수신, local YOLO/좌표 변환, Follow |
+| RTX 4070 노트북 | USB 고정 웹캠, global YOLO, 관제 (mini_tracking 라이브러리 포함), GUI, recorder; Nav2/측위는 CPU 여유에 따라 배치 |
+| RTX 3060 노트북 | OAK-D RGB-D 수신, local YOLO/좌표 변환, Follow |
 | Wi-Fi | 같은 ROS_DOMAIN_ID 및 호환 DDS 설정, 시계 동기화. 도메인 분리는 Wi-Fi 대역폭 분리가 아님 |
 
-실행 배치는 성능 측정 후 확정한다. 고정 웹캠 원본은 직접 연결된 PC에서 처리하고 OAK-D는 단일 추론 노드 수신을 권장한다. 영상의 실제 크기/encoding/FPS, depth 정합, GPU 부하와 NIC Mbps를 실측한다. [영상 처리 및 네트워크 가이드](docs/VISION_NETWORK.md).
+카메라 연결 배치는 위와 같이 고정한다. 관제·Nav2·GUI 배치는 실측 부하를 보고 조정할 수 있다. 고정 웹캠 원본은 직접 연결된 PC에서 처리하고 OAK-D는 단일 추론 노드 수신을 권장한다. 영상의 실제 크기/encoding/FPS, depth 정합, GPU 부하와 NIC Mbps를 실측한다. [영상 처리 및 네트워크 가이드](docs/VISION_NETWORK.md).
+
+#### 최신 프레임 우선 처리
+```mermaid
+flowchart LR
+  A[USB 수신 스레드 / RGB 콜백] --> B[LatestFrameBuffer - 대기 1개]
+  B --> C[단일 추론 작업자]
+  C --> E[기존 좌표변환 / TargetObservation]
+  B -. 덮어쓰기 .-> D[frame_drop 진단]
+  C -. 대기시간 / 경과시간 / 시각차 .-> R[RuntimeMetric → Recorder]
+```
+고정 웹캠은 capture thread와 기존 10 Hz 추론 timer를 분리한다. OAK-D RGB는 subscriber KEEP_LAST 1 및 단일 worker로 처리하며, RGB 수신 콜백은 depth/CameraInfo snapshot을 저장하고 즉시 반환한다. TTL 초과 결과 및 덮어쓴 프레임은 미검출로 발행하지 않는다. 송신 대역폭 개선은 별도 현장 측정과 PR 범위다.
 
 <a id="packages"></a>
 ## 3. 패키지 및 노드 구조
@@ -165,8 +176,8 @@ mini_tracking은 mini_controller 프로세스에서 호출하는 순수 Python �
 
 | 노드명 | 패키지 / executable | 실행 명령 | 코드 주기 / 트리거 |
 |---|---|---|---|
-| mini_global_detector | mini_vision / global_detector | ./run.sh vision-global | 10 Hz 타이머 |
-| mini_local_detector | mini_vision / local_detector | ./run.sh vision-local | RGB callback, depth/CameraInfo cache |
+| mini_global_detector | mini_vision / global_detector | ./run.sh vision-global | 최대 10 Hz 추론 타이머 |
+| mini_local_detector | mini_vision / local_detector | ./run.sh vision-local | RGB 콜백 → 최신 프레임 작업자, depth/CameraInfo 캐시 |
 | mini_controller | mini_control / controller | ./run.sh control | 10 Hz |
 | mini_follow | mini_navigation / follow_controller | ./run.sh follow | 10 Hz |
 | mini_velocity_arbiter | mini_control / velocity_arbiter | ./run.sh robot | 20 Hz |
@@ -308,10 +319,10 @@ python3 scripts/calibrate_webcam.py --points maps/lab/calibration_points.csv \
 모든 PC 동일한 공통 YAML과 ROS domain, 실제 Discovery Server 설정 사용.
 ```bash
 ./run.sh control run_kind:=real scenario:=wall_global  # 평가 시 실물 실험 구분 및 final cmd 기록
-./run.sh vision-global  # 웹캠 연결 PC
-./run.sh vision-local   # OAK-D 추론 PC
-./run.sh follow
-./run.sh gui
+./run.sh vision-global  # RTX 4070 (USB 웹캠 연결)
+./run.sh vision-local   # RTX 3060 (OAK-D 영상 수신)
+./run.sh follow         # RTX 3060 권장
+./run.sh gui            # RTX 4070 권장
 ```
 각 명령은 해당 호스트의 별도 셸에서 실행한다. 검증된 Nav2 실행 절차는 별도 적용한다. control의 기본 run_kind=unclassified에서는 최종 하드웨어 속도 토픽을 구독하지 않으므로 실물 평가 시 반드시 real을 명시한다.
 ```bash
@@ -335,11 +346,11 @@ ros2 action list -t
 
 | 토픽 | 메시지 타입 | 발행 → 주요 구독 | QoS / 주기 |
 |---|---|---|---|
-| /robot6/oakd/rgb/image_raw | sensor_msgs/Image | OAK-D → local_detector | Sensor |
+| /robot6/oakd/rgb/image_raw | sensor_msgs/Image | OAK-D → local_detector | Best Effort / Volatile / Keep Last 1 (구독) |
 | /robot6/oakd/stereo/image_raw | sensor_msgs/Image | OAK-D → local_detector | Sensor |
 | /robot6/oakd/rgb/camera_info | sensor_msgs/CameraInfo | OAK-D → local_detector | Sensor |
-| /mini/vision/global/observation | TargetObservation | global_detector → controller, recorder | R10 / 타이머 10 Hz |
-| /mini/vision/local/observation | TargetObservation | local_detector → controller, follow, recorder | R10 / RGB callback |
+| /mini/vision/global/observation | TargetObservation | global_detector → controller, recorder | R10 / 최대 10 Hz 추론 타이머 |
+| /mini/vision/local/observation | TargetObservation | local_detector → controller, follow, recorder | R10 / 최신 프레임 처리 완료 시 |
 | /robot6/map | nav_msgs/OccupancyGrid | map_server → controller | Reliable/Transient Local 1 기본 |
 | /tf, /tf_static | tf2_msgs/TFMessage | localization/robot → controller | tf2 |
 | /mini/target/estimate | TargetEstimate | controller → GUI/overlay/recorder | R10 / 10 Hz |
@@ -525,7 +536,7 @@ RUN="experiments/runs/실제_세션명"  # 실제 경로로 변경
 profile/ROS launch logs는 각 실행 PC에 생성, 팀 공유 저장소로 모아야 함.
 CSV 원본 수정 금지. measured/predicted/synthetic/physical 구분.
 
-그래프 출력: runtime_fps.png (프레임 수신/처리 시간), control_distance.png
+그래프 출력: runtime_fps.png (수신/관측 발행/폐기 이벤트, 큐 대기·처리 시간, timestamp age 및 RGB-depth skew), control_distance.png
 (제어 모드·관측 거리·속도 명령), map_trajectory.png (로봇 및 목표 추정 궤적).
 
 

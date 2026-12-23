@@ -43,3 +43,9 @@ missing values, ongoing checkpoint. Fake/real success rates remain separated.
 - ./run.sh test: 기존 tests 유지 + tracking 독립 import, 호환 import, 후보 순위 및 package dependency 확인.
 - Jazzy: ./run.sh build; source install/setup.bash; ros2 pkg prefix mini_tracking; ./run.sh fake scenario:=partition_hidden. 기존 controller/Follow/arbiter/Recorder 및 START/STOP 사용.
 - 실제 장치, map, 각 카메라, Nav2는 별도 검증. 확률 분포/동적 재순위는 후속 전략 개발 범위.
+
+## 최신 프레임 처리 및 영상 지연 검증
+- ./run.sh test: 기존 70개 회귀와 latest slot overwrite, 동시 생산/소비, 종료, TTL, mocked adapter의 timestamp/negative/stale/unavailable, recorder metric 증적 테스트.
+- Jazzy: ./run.sh build; 카메라 가동 후 정지 상태에서 ros2 topic info -v로 RGB subscription 호환 확인. 각 stream hz/bw 순차 측정.
+- 실제 model/보정 및 local hook 검증 후 수신 rate, publish rate, queue wait p95, capture age, skew, drop status를 비교. 느린 inference/frame 단절 시 오래된/위조 negative 관측 발행 금지. 기존 HOLD와 command gate 동작 별도 확인.
+- STOP/종료 후 노드/worker/camera 리소스, recorder CSV와 trial summary/plot 확인. 카메라 드라이버 blocking 및 GPU 장기 추론 종료 시간은 실제 환경에서 점검.

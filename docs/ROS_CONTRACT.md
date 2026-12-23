@@ -12,7 +12,7 @@
 
 | 설정 키 / 토픽 | 메시지 타입 | 발행 → 구독 | QoS / 주기 |
 |---|---|---|---|
-| vision.rgb_topic: `/robot6/oakd/rgb/image_raw` | sensor_msgs/msg/Image | OAK-D → mini_local_detector | Sensor / 센서 주기 |
+| vision.rgb_topic: `/robot6/oakd/rgb/image_raw` | sensor_msgs/msg/Image | OAK-D → mini_local_detector | BEST_EFFORT / VOLATILE / KEEP_LAST 1 (RGB 구독) / 센서 주기 |
 | vision.depth_topic: `/robot6/oakd/stereo/image_raw` | sensor_msgs/msg/Image | OAK-D → mini_local_detector | Sensor / 센서 주기 |
 | vision.camera_info_topic: `/robot6/oakd/rgb/camera_info` | sensor_msgs/msg/CameraInfo | OAK-D → mini_local_detector | Sensor / 센서 주기 |
 | global_observation: `/mini/vision/global/observation` | TargetObservation | mini_global_detector (Fake: mini_fake_world) → mini_controller, recorder | R10 / 최대 타이머 10 Hz, 실제 처리 프레임 |
@@ -115,7 +115,7 @@ SearchState prediction은 탐색 순위를 위한 가설이며 Nav2 목표점이
 | payload_bytes, width, height, encoding | 해당 영상 payload/해상도/인코딩, 미해당 기본값 |
 | pose_valid, x, y, yaw | 유효한 로봇 pose 또는 Nav2 goal, map m/rad |
 
-주요 이벤트: global_rgb/local_rgb/local_depth frame_receive, global_rgb model_inference, frame_process; controller tick; Nav2 goal_request/goal_accepted/goal_cancel_requested/goal_cancel_reply/goal_terminal; Fake synthetic_target_truth. local model_inference는 hook 구현 후 실제 추론 시간을 계측한다. 진단 topic best-effort 유실은 가능한 조건이며 원본 영상을 추가 구독하지 않는다.
+주요 이벤트: global_rgb/local_rgb/local_depth frame_receive, global_rgb model_inference, frame_process; controller tick; Nav2 goal_request/goal_accepted/goal_cancel_requested/goal_cancel_reply/goal_terminal; Fake synthetic_target_truth. local model_inference는 hook 구현 후 실제 추론 시간을 계측한다. 최신 프레임 처리 추가 이벤트: frame_queue_wait(ok, monotonic ms), frame_drop(overwritten/stale_before/stale_after, 덮어쓰기 detail에 누적 횟수), rgb_depth_pair(within_bounds/outside_bounds/missing_depth, signed skew). 새 메시지 필드 없음. 진단 topic best-effort 유실은 가능한 조건이며 원본 영상을 추가 구독하지 않는다.
 
 ## 4. 제어권 계약 (Nav2 / Follow / Gate)
 

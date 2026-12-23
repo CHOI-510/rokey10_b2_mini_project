@@ -1,16 +1,16 @@
 digraph G {
- graph [rankdir=TB,bgcolor="#f8fafc",pad=0.3,nodesep=0.4,ranksep=0.65,fontname="DejaVu Sans",label="DEPLOYMENT  |  Proposed two-GPU layout",labelloc=t,fontsize=22,fontcolor="#14253b"];
- node [shape=box,style="rounded,filled",fontname="DejaVu Sans",fontsize=13,color="#94a3b8",fillcolor="white",fontcolor="#14253b",margin="0.18,0.14"];
- edge [color="#64748b",arrowsize=0.7,fontname="DejaVu Sans",fontsize=11,fontcolor="#334155"];
- robot [label="TurtleBot4\nOAK-D / LiDAR / odometry / TF\nRobot-side velocity arbiter (validate placement)",fillcolor="#dbeafe",color="#2563eb"];
- usb [label="Fixed webcam\nUSB, calibrated resolution"];
- {rank=same; a [label="RTX 3060 host (recommended)\nvision-global + control + GUI\nmini_tracking library inside controller\nNav2 / localization if capacity permits\nExperiment Recorder",fillcolor="#dcfce7",color="#16a34a"]; b [label="RTX 4070 host (recommended)\nvision-local + follow\nRGB-D acquisition & projection\nOne inference subscriber per stream",fillcolor="#dcfce7",color="#16a34a"];}
- robot->b [label="RGB / depth / CameraInfo (verify registration)\nWi-Fi / sensor QoS"];
- usb->a [label="local video; no ROS raw broadcast"];
- robot->a [label="LiDAR / odom / TF"];
+ graph [rankdir=TB,bgcolor="#f8fafc",pad=0.3,nodesep=0.4,ranksep=0.65,fontname="Noto Sans CJK KR",label="실행 장비 및 네트워크 배치도",labelloc=t,fontsize=22,fontcolor="#14253b"];
+ node [shape=box,style="rounded,filled",fontname="Noto Sans CJK KR",fontsize=13,color="#94a3b8",fillcolor="white",fontcolor="#14253b",margin="0.18,0.14"];
+ edge [color="#64748b",arrowsize=0.7,fontname="Noto Sans CJK KR",fontsize=11,fontcolor="#334155"];
+ robot [label="TurtleBot4\nOAK-D / LiDAR / 오도메트리 / TF\n로봇 측 속도 중재 (배치 검증 필요)",fillcolor="#dbeafe",color="#2563eb"];
+ usb [label="고정 웹캠\nUSB 유선 연결·보정 해상도"];
+ {rank=same; a [label="RTX 4070 노트북\n고정 웹캠 비전 + 관제 + GUI\n관제 내부 mini_tracking 라이브러리\nNav2 / 위치추정은 부하 실측 후 배치\n실험 데이터 기록",fillcolor="#dcfce7",color="#16a34a"]; b [label="RTX 3060 노트북\n터틀봇 비전 + 추종 제어\nRGB-D 수신·좌표변환\n스트림별 추론 구독자 1개",fillcolor="#dcfce7",color="#16a34a"];}
+ robot->b [label="RGB / Depth / CameraInfo (정합 확인)\nWi-Fi / 센서 QoS"];
+ usb->a [label="USB 원본 영상·ROS 원본 송신 없음"];
+ robot->a [label="LiDAR / 오도메트리 / TF"];
  a->b [label="ControlState",dir=forward];
  b->a [label="TargetObservation + RuntimeMetric"];
- b->robot [label="follow cmd",style=dashed,constraint=false]; a->robot [label="Nav2 cmd + mode",style=dashed,constraint=false];
- s [label="Same ROS_DOMAIN_ID / compatible DDS\nSynchronized host clocks · real topic & QoS verification\nHost profiling on both PCs; record low-volume topics only",fillcolor="#fef3c7"];
+ b->robot [label="추종 속도",style=dashed,constraint=false]; a->robot [label="Nav2 속도(실행 시)·제어권",style=dashed,constraint=false];
+ s [label="동일 ROS_DOMAIN_ID / 호환 DDS\n호스트 시계 동기화·실제 토픽 및 QoS 검증\n양쪽 PC 부하 계측·저용량 토픽 기록",fillcolor="#fef3c7"];
  a->s [style=dotted];b->s [style=dotted];
 }
