@@ -4,7 +4,7 @@ digraph G {
  edge [color="#64748b",arrowsize=0.7,fontname="DejaVu Sans",fontsize=11,fontcolor="#334155"];
  robot [label="TurtleBot4\nOAK-D / LiDAR / odometry / TF\nRobot-side velocity arbiter (validate placement)",fillcolor="#dbeafe",color="#2563eb"];
  usb [label="Fixed webcam\nUSB, calibrated resolution"];
- {rank=same; a [label="RTX 3060 host (recommended)\nvision-global + control + GUI\nNav2 / localization if capacity permits\nExperiment Recorder",fillcolor="#dcfce7",color="#16a34a"]; b [label="RTX 4070 host (recommended)\nvision-local + follow\nRGB-D acquisition & projection\nOne inference subscriber per stream",fillcolor="#dcfce7",color="#16a34a"];}
+ {rank=same; a [label="RTX 3060 host (recommended)\nvision-global + control + GUI\nmini_tracking library inside controller\nNav2 / localization if capacity permits\nExperiment Recorder",fillcolor="#dcfce7",color="#16a34a"]; b [label="RTX 4070 host (recommended)\nvision-local + follow\nRGB-D acquisition & projection\nOne inference subscriber per stream",fillcolor="#dcfce7",color="#16a34a"];}
  robot->b [label="RGB / depth / CameraInfo (verify registration)\nWi-Fi / sensor QoS"];
  usb->a [label="local video; no ROS raw broadcast"];
  robot->a [label="LiDAR / odom / TF"];

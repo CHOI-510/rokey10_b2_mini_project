@@ -3,7 +3,7 @@ set -eo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT"
 if [[ "${1:-}" == test ]]; then
-  export PYTHONPATH="$ROOT/mini_common:$ROOT/mini_control:$ROOT/mini_navigation:$ROOT/mini_vision:$ROOT/mini_fake:${PYTHONPATH:-}"
+  export PYTHONPATH="$ROOT/mini_common:$ROOT/mini_control:$ROOT/mini_tracking:$ROOT/mini_navigation:$ROOT/mini_vision:$ROOT/mini_fake:${PYTHONPATH:-}"
   exec python3 scripts/run_tests.py
 fi
 if [[ "${1:-}" == profile ]]; then shift; exec python3 scripts/host_profile.py "$@"; fi

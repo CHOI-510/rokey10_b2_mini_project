@@ -6,7 +6,7 @@ import xml.etree.ElementTree as ET
 from mini_common.config import load
 
 ROOT=Path(__file__).resolve().parents[1]
-PACKAGES=("mini_interfaces","mini_common","mini_control","mini_vision","mini_navigation","mini_bringup","mini_fake","mini_gui")
+PACKAGES=("mini_interfaces","mini_common","mini_control","mini_tracking","mini_vision","mini_navigation","mini_bringup","mini_fake","mini_gui")
 
 class ContractTests(unittest.TestCase):
     def test_all_package_manifests_and_readmes(self):

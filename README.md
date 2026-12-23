@@ -6,7 +6,7 @@
 
 ![ROS 2 노드 구성도](docs/readme_assets/nodes.svg)
 
-> **검증 범위:** 독립 Python 테스트 65/65 PASS. 실제 ROS 빌드·센서 보정·Nav2·실물 주행은 검증 필요. 학습 모델, 실물 지도 및 실제 waypoint 좌표는 별도 준비한다. [검증 보고서](docs/VALIDATION.md)
+> **검증 범위:** 독립 Python 테스트 70/70 PASS. 실제 ROS 빌드·센서 보정·Nav2·실물 주행은 검증 필요. 학습 모델, 실물 지도 및 실제 waypoint 좌표는 별도 준비한다. [검증 보고서](docs/VALIDATION.md)
 
 **목차:** [프로젝트 개요](#overview) · [개발 분담](#roles) · [시스템 아키텍처](#architecture) · [패키지 구성](#packages) · [설치 및 Fake](#setup) · [실물 통합](#bringup) · [인터페이스](#interfaces) · [검증](#validation) · [실험 기록](#experiments)
 
@@ -26,7 +26,7 @@ Nav2의 기본 costmap 및 로봇 기본 안전 기능은 유지한다.
 | 시스템 통합 및 관제 | mini_interfaces, mini_common, mini_control/mini_control/ 내 controller_node.py, mission_fsm.py, goal_manager.py, adapters/, velocity_arbiter.py, mini_bringup, mini_fake, mini_gui | 공통 계약·FSM·제어권·Fake·통합 테스트를 먼저 고정 |
 | A — 비전 및 좌표 변환 | mini_vision/mini_vision/ 내 global_detector.py, local_detector.py, homography.py, maps/lab 보정 파일 | 웹캠 YOLO + Homography → map 관측 / OAK-D YOLO + Depth/TF → base 관측 |
 | B — SLAM·Nav2·주행 제어 | mini_navigation/launch/, config/, mini_navigation/mini_navigation/ 내 follow_math.py, follow_controller.py, 실제 map | SLAM·AMCL·Nav2 action·속도 remap, 접근·탐색 pose 실행·거리/각도 추종 |
-| C — 상태 추적·예측·탐색 | mini_control/mini_control/ 내 ctrv.py, search_manager.py의 make_plan/coverage_rank + 담당 실험 | 관측 이력→CV/CTRV, 예측 검증, 탐색 waypoint 순위와 스캔 heading 제안 |
+| C — 상태 추적·예측·탐색 | mini_tracking/mini_tracking/ 내 ctrv.py, search_strategy.py의 make_plan/coverage_rank + 담당 실험 | 관측 이력→CV/CTRV, 예측 검증, 탐색 waypoint 순위와 스캔 heading 제안 |
 
 비전 모듈은 대상 검출 및 좌표 변환, 주행 모듈은 접근·스캔·연속 추종, 추적 모듈은
 상태 추정 및 탐색 우선순위를 담당한다. 시스템 통합 모듈의 FSM이 각 모듈의 실행 순서와
@@ -53,7 +53,8 @@ flowchart TD
   D --> C
   S[SLAM 정적 map + TF] --> C
   C --> P[공통 지도 접근점 계산]
-  C --> Q[CTRV / Waypoint 탐색 및 스캔]
+  C <-->|Python API| T[mini_tracking: CTRV / Waypoint 순위]
+  C --> Q[SearchManager: 스캔 실행]
   C -->|ControlState FOLLOW| F[Local Follow 제어]
   D -->|TargetObservation 원본| F
   P --> N[Nav2 NavigateToPose]
@@ -133,7 +134,7 @@ sequenceDiagram
 | 실행 장비 | 역할 (권장 배치) |
 |---|---|
 | TurtleBot4 | OAK-D RGB-D, LiDAR, odometry, TF, 최종 velocity arbiter(실물 검증 필요) |
-| RTX 3060 노트북 | USB 고정 웹캠, global YOLO, 관제/CTRV, GUI, recorder; Nav2/측위는 CPU 여유에 따라 배치 |
+| RTX 3060 노트북 | USB 고정 웹캠, global YOLO, 관제 (mini_tracking 라이브러리 포함), GUI, recorder; Nav2/측위는 CPU 여유에 따라 배치 |
 | RTX 4070 노트북 | OAK-D RGB-D 수신, local YOLO/좌표 변환, Follow |
 | Wi-Fi | 같은 ROS_DOMAIN_ID 및 호환 DDS 설정, 시계 동기화. 도메인 분리는 Wi-Fi 대역폭 분리가 아님 |
 
@@ -151,11 +152,14 @@ sequenceDiagram
 | [mini_interfaces](mini_interfaces/README.md) | 7 Msg, 1 Srv, 1 예약 Action | 공통 IDL; 런타임 노드 없음 |
 | [mini_common](mini_common/README.md) | contracts, geometry, static_grid, ros_metrics, experiment | config, 좌표, freshness, map 검사, 독립 recorder; 런타임 노드 없음 |
 | [mini_vision](mini_vision/README.md) | mini_global_detector, mini_local_detector | USB / OAK-D → TargetObservation |
-| [mini_control](mini_control/README.md) | mini_controller, mini_velocity_arbiter, mini_experiment_recorder | 상태 추정, FSM, 검색, goal, 제어권, 로그 |
+| [mini_tracking](mini_tracking/README.md) | MotionHistory, search_strategy; ROS 노드 없음 | map 위치 이력, CV/CTRV, 탐색점 순위 반환 |
+| [mini_control](mini_control/README.md) | mini_controller, mini_velocity_arbiter, mini_experiment_recorder | FSM, 검색 실행, goal, 제어권, 로그; tracking API 호출 |
 | [mini_navigation](mini_navigation/README.md) | mini_follow; 외부 SLAM/Nav2 연동 자리 | 관측+mode → follow cmd; 검증된 Nav2 action 및 nav cmd |
 | [mini_bringup](mini_bringup/README.md) | 역할별 launch, system.yaml, search.yaml | 공통 설정과 실행 배치 |
 | [mini_fake](mini_fake/README.md) | mini_fake_world | 합성 map, TF, 관측, Nav2 action과 속도 |
 | [mini_gui](mini_gui/README.md) | mini_dashboard, mini_map_overlay | START/STOP, 상태, RViz MarkerArray |
+
+mini_tracking은 mini_controller 프로세스에서 호출하는 순수 Python 모듈이다. 별도 ROS 노드나 토픽, 추가 Wi-Fi 트래픽 없이 독립적으로 개발·시험할 수 있다. 기존 launch와 제어권은 변하지 않는다. [Python API 및 개발 계약](mini_tracking/README.md).
 
 ### 3-2. 실행 노드 명세
 
@@ -178,7 +182,8 @@ Nav2, SLAM, AMCL 및 OAK-D는 외부 노드이며 실제 장비 설정으로 기
 mini_project/
 ├── mini_interfaces/     # 고정 Msg/Srv/Action 계약 + SearchState / RuntimeMetric
 ├── mini_common/         # shared geometry, static_grid, config, freshness
-├── mini_control/        # FSM, target/goal/search manager, CTRV, Nav2 client, arbiter
+├── mini_tracking/       # CTRV, search_strategy (독립 Python 라이브러리)
+├── mini_control/        # FSM, target/goal/search manager, Nav2 client, arbiter
 ├── mini_vision/         # global detector + calibration / local detector hook
 ├── mini_navigation/     # follow_math, follow_controller, 실물 검증용 Nav2 설정
 ├── mini_bringup/        # system.yaml / search.yaml / Fake config / roles
@@ -292,9 +297,9 @@ python3 scripts/calibrate_webcam.py --points maps/lab/calibration_points.csv \
 
 ### 5-4. 추적·예측·검색 전략
 1. A의 두 관측 메시지를 기록하고 map 좌표/획득 timestamp 기반으로 동일 rc_car_1 이력 검증.
-2. ctrv.py 기본 MotionHistory.add/estimate/predict 계약 유지. 1점 last, 2점 CV, 3점 이상 CTRV
+2. mini_tracking/mini_tracking/ctrv.py 기본 MotionHistory.add/estimate/predict 계약 유지. 1점 last, 2점 CV, 3점 이상 CTRV
    비교(필요시 필터 개선). camera source 전환 시 좌표 jump를 속도라고 판단하지 않는다.
-3. search_manager.py make_plan / coverage_rank만 개선. 실제 A/B 확인된 waypoint를 순서화한다.
+3. mini_tracking/mini_tracking/search_strategy.py make_plan / coverage_rank를 개선. 실제 A/B 확인된 waypoint를 순서화한다.
    SearchManager의 generation/tag, arrived, dwell, FSM 전이 및 제어권 부분 수정 금지.
 4. ./run.sh test; experiments에 위치 예측 오차 및 재탐색 시간 기록.
    학습 데이터는 모델 훈련/검출 성능 검증용이고 런타임 입력은 각 카메라의 best.pt와 실시간 영상이다.
@@ -442,6 +447,8 @@ Gate는 enabled=false, stale mode, stale command, 미승인 stream 및 비유한
 기본값은 YAML과 동일하며 장비 및 맵 검증 전의 초기값이다.
 
 ### 6-6. 개발자 인터페이스 확인
+
+추적 알고리즘의 함수 계약은 [mini_tracking README](mini_tracking/README.md) 참조. ROS IDL, 토픽, QoS, frame/단위는 패키지 분리 전과 동일하다.
 
 ~~~bash
 source /opt/ros/jazzy/setup.bash

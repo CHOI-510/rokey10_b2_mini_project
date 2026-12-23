@@ -5,8 +5,10 @@ digraph G {
  {rank=same; g [label="GLOBAL\nmap frame\nposition_valid + x, y (m)",fillcolor="#e0f2fe"]; l [label="LOCAL\nbase_link frame\ndistance_valid + d (m), bearing (rad)\nRGB stamp + depth_stamp",fillcolor="#e0f2fe"];}
  valid [label="TargetObservation\nsource / rc_car / rc_car_1\nconfidence >= 0.60, freshness, distinct frames\nNEGATIVE != INVALID != STALE",fillcolor="#dbeafe",color="#2563eb"];
  g->valid [label="/mini/vision/global/observation"]; l->valid [label="/mini/vision/local/observation"];
- c [label="FSM + map / TF + CV / CTRV\nTargetEstimate / MissionState / SearchState / HealthState",fillcolor="#dcfce7",color="#16a34a"];
+ c [label="FSM + map / TF + scan execution\nTargetEstimate / MissionState / SearchState / HealthState",fillcolor="#dcfce7",color="#16a34a"];
  valid->c;
+ track [label="mini_tracking (Python API)\nMotionHistory / make_plan\nmap positions / ranked ScanPose",fillcolor="#dcfce7"];
+ c->track [dir=both,label="in-process",style=dashed];
  {rank=same; n [label="NAV2\nNavigateToPose Goal(map x,y,yaw)\naccepted / result / cancel"]; f [label="FOLLOW\nlocal distance and direction\nTwistStamped (linear.x, angular.z)"]; m [label="ControlState\nHOLD=0 | NAV2=1 | FOLLOW=2\nepoch / enabled / stamp",fillcolor="#fef3c7",color="#d97706"];}
  c->n [label="NavigateToPose goal / cancel",dir=both]; c->m;
  l->f [label="/mini/vision/local/observation",constraint=false];

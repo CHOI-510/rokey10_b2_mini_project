@@ -18,7 +18,7 @@ from mini_common.static_grid import StaticGrid
 from mini_control.mission_fsm import MissionFSM,HOLD,NAV2,FOLLOW,Decision
 from mini_control.target_manager import TargetManager
 from mini_control.goal_manager import GoalManager
-from mini_control.ctrv import MotionHistory
+from mini_tracking.ctrv import MotionHistory
 from mini_control.adapters.nav2_client import Nav2Client
 
 class Controller(Node):

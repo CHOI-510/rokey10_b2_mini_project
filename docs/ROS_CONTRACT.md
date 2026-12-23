@@ -336,3 +336,7 @@ float32 distance_m
 ~~~
 
 </details>
+
+## 내부 Python 추적 전략 계약
+
+[mini_tracking API](../mini_tracking/README.md): controller가 MotionHistory, SearchManager가 make_plan을 같은 프로세스에서 호출한다. 새 ROS topic, msg/srv/action, QoS, frame, launch 또는 속도 publisher를 추가하지 않는다.

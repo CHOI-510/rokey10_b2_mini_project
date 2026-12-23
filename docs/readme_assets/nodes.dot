@@ -5,7 +5,9 @@ digraph G {
  {rank=same; usb [label="Fixed USB webcam", fillcolor="#e0f2fe"]; oak [label="TurtleBot OAK-D\nRGB / depth / CameraInfo", fillcolor="#e0f2fe"]; map [label="SLAM map + localization TF\nExternal map_server / AMCL", fillcolor="#e0f2fe"]; operator [label="Operator / CLI"];}
  {rank=same; g [label="mini_global_detector\nYOLO + Homography"]; l [label="mini_local_detector\nRGB-D projection hook"]; dash [label="mini_dashboard"];}
  usb->g; oak->l [label="Image / CameraInfo"];
- c [label="mini_controller\nTargetManager · MotionHistory\nMissionFSM · SearchManager · Nav2Client\n10 Hz", fillcolor="#dcfce7",color="#16a34a",penwidth=1.6];
+ c [label="mini_controller\nTargetManager · tracking API\nMissionFSM · SearchManager · Nav2Client\n10 Hz", fillcolor="#dcfce7",color="#16a34a",penwidth=1.6];
+ track [label="mini_tracking library\nMotionHistory / search_strategy\nIn-process (not a ROS node)",fillcolor="#dcfce7"];
+ c->track [label="Python calls / results",dir=both,style=dashed];
  g->c [label="global/observation\nTargetObservation"];
  l->c [label="local/observation\nTargetObservation"];
  map->c [label="OccupancyGrid / TF"];

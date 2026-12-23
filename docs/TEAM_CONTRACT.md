@@ -8,7 +8,7 @@
 |---|---|---|
 | A 양쪽 비전/좌표 | mini_vision/mini_vision/ 내 global_detector.py, homography.py, local_detector.py, maps/lab 보정 파일 | 웹캠 map + OAK-D base 좌표, 미검출과 invalid 구분 |
 | B SLAM/Nav2/Follow | mini_navigation/config/, launch/, mini_navigation/mini_navigation/ 내 follow_math.py, follow_controller.py, maps/lab SLAM 지도 | map/TF, action, remap, 접근·scan pose·추종 실물 확인 |
-| C 추적/예측/탐색 | mini_control/mini_control/ 내 ctrv.py, search_manager.py의 make_plan/coverage_rank | CV/CTRV 위치 예측, waypoint 순위 비교; 제어권이나 FSM 수정 금지 |
+| C 추적/예측/탐색 | mini_tracking/mini_tracking/ 내 ctrv.py, search_strategy.py의 make_plan/coverage_rank | CV/CTRV 위치 예측, waypoint 순위 비교; 제어권이나 FSM 수정 금지 |
 | 시스템 통합 | mini_interfaces, mini_common, controller_node, mission_fsm, goal_manager, adapter, velocity_arbiter, mini_bringup, mini_fake, mini_gui | 계약과 제어권 고정, 회귀 및 통합 |
 
 ## 항상 공통 준수
