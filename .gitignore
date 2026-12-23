@@ -1,0 +1,17 @@
+__pycache__/
+.pytest_cache/
+build/
+install/
+log/
+*.pt
+*.onnx
+*.db3
+*.mcap
+.venv/
+# Generated evidence: preserve locally or share with agreed team artifact storage.
+experiments/runs/
+experiments/unit_tests/
+experiments/host_profiles/
+experiments/launch_logs/
+experiments/bags/
+experiments/summaries/

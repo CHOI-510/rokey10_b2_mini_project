@@ -1,0 +1,9 @@
+<package format="3">
+      <name>mini_common</name><version>0.1.0</version>
+      <description>RC car tracking mini project: mini_common</description>
+      <maintainer email="team@example.com">mini project team</maintainer><license>Apache-2.0</license>
+      <buildtool_depend>ament_python</buildtool_depend>
+      <exec_depend>python3-yaml</exec_depend><exec_depend>rclpy</exec_depend><exec_depend>mini_interfaces</exec_depend>
+      <test_depend>python3-pytest</test_depend>
+      <export><build_type>ament_python</build_type></export>
+    </package>

@@ -1,0 +1,11 @@
+enabled: true
+max_duration_sec: 45.0
+scan_dwell_sec: 1.0
+scan_headings_deg: [0, 90, 180, -90]
+prediction_horizon_sec: 2.0
+max_target_speed_mps: 1.0
+history_max_age_sec: 8.0
+webcam_coverage: [[0,0],[2,0],[2,2],[0,2]]
+waypoints:
+  - {id: F1, x: 0.5, y: -0.3}
+  - {id: F2, x: 1.0, y: 0.4}

@@ -1,0 +1,9 @@
+# Reserved for future bounded mission; starter exposes start/stop Trigger services instead.
+string target_id
+float32 timeout_sec
+---
+bool success
+string message
+---
+string state
+float32 distance_m

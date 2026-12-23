@@ -1,0 +1,40 @@
+# Verification (do not confuse Python tests, ROS fake and real robot)
+1. ./run.sh test: pure contracts, decision priority, age/confidence/class filtering, follow math,
+   goal throttling, timeout gate, motion prediction, search score/order/dwell.
+2. ROS fake: ./run.sh build; ./run.sh fake scenario:=handoff; in second terminal export
+   ROS_DOMAIN_ID=179; ./run.sh start. Watch /mini/control/state, /mini/control/mode,
+   /mini/fake/cmd_vel and /mini/target/estimate. Stop, verify zero. No real robot output.
+   Scenarios global_only/local_only/handoff/loss_reacquire/lost. Restart fake between scenarios.
+3. ROS fake fault: kill fake_world (no observations), kill controller (mode lease expires),
+   stop during NAV2 and FOLLOW; validate zero /mini/fake/cmd_vel after configured timeout,
+   no old NAV2 action active before new FOLLOW, bounded waypoint scan, no tracking dummy.
+4. Real stationary tests first: global only, local only, both visible; standoff and target position
+   error (truth measured independently); move at low speed in clear controlled area.
+5. Real moving: follow straight, turn, stop/restart; local→global, global→local, both lost→scan→reacquire.
+   Test camera timeout and communication stop, not just happy path; operator ready to stop.
+6. Repeat 10 times per agreed scenario. Save rosbag /mini/vision/* /mini/control/* /mini/target/estimate
+   /mini/cmd_vel/* and actual odom/TF; log success/failure, time to acquire, map error, distance MAE,
+   mode switch latency, search time, stop latency. Add predicted-position error against independent data.
+No assertion of 10/10 success without physical trials. Compare no prediction / CV / CTRV on same path.
+
+## v2 partition matrix
+- partition_hidden: both negative + validated static map → SEARCH_PLAN / WAYPOINT. Nav2 map route
+  goes around peninsula; scan direction obtains local view; cancel search then follow/hold.
+- partition_global: fixed webcam sees RC across partition; no false HOLD based on Euclidean distance.
+- partition_loss: continuous synthetic moving target around corner; confirm loss/reacquire if observed.
+- Unit tests geometry wall/unknown/rotated origin, valid standoff, path around wall, fake local FOV,
+  occupancy exclusion, blind spots inside footprint, no map, no local frame, positive invalid,
+  plan generation tag, two distinct frames after arrival, exhaustion, reacquisition, CTRV hint.
+- ROS action cancellation must be tested in fake runtime: stop mid-goal, new target mid-search,
+  action rejected/aborted, delayed cancel. Controller timeout should HOLD and fault when unresolved.
+- Real: mark actual map reachable waypoints and confirm per-heading correct yaw and view;
+  record each scenario >=10 repeats if time. Move RC car by agreed low speed in a supervised area.
+
+## v3 evidence rule
+Each unit invocation logs unique experiments/unit_tests run (case durations/result).
+Fake/control default record ON: confirm RUN_RECORD, repeated START/STOP gives Txxx. Preserve
+metadata/config, raw CSV, trials.json, operator outcome, optional plots. GPU profile separate UTC CSV.
+Local hook unimplemented: unavailable event and no fake valid observation. ROS message transport,
+actual action cancellation and physical motion tests MUST be run on Jazzy. Unit checks unique
+folders, repeated trial, interrupted trial, unassessed outcome, duration, distinct observation MAE,
+missing values, ongoing checkpoint. Fake/real success rates remain separated.

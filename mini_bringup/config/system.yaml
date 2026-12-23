@@ -1,0 +1,65 @@
+robot_namespace: robot6
+target_id: rc_car_1
+frames:
+  # Verify TF names on the real robot. Namespace does not automatically prefix TF.
+  map: map
+  base: base_link
+topics:
+  global_observation: /mini/vision/global/observation
+  local_observation: /mini/vision/local/observation
+  estimate: /mini/target/estimate
+  mission: /mini/control/state
+  mode: /mini/control/mode
+  health: /mini/control/health
+  search_state: /mini/control/search
+  runtime_metric: /mini/telemetry/runtime
+  map: /robot6/map  # verify actual map_server topic and QoS
+  nav_cmd: /mini/cmd_vel/nav2
+  follow_cmd: /mini/cmd_vel/follow
+  # Hardware destination/type must be verified and explicitly opted in.
+  hardware_cmd: /robot6/cmd_vel
+  hardware_stamped: true
+  nav_stamped: true
+  fake_cmd: /mini/fake/cmd_vel
+  nav_action: /robot6/navigate_to_pose
+  start: /mini/control/start
+  stop: /mini/control/stop
+  set_tracking: /mini/control/set_tracking
+planning:
+  clearance_m: 0.20  # initial ONLY, confirm footprint/clearance at site
+  occupied_threshold: 50
+  map_transient_local: true
+tracking:
+  desired_distance_m: 0.60
+  distance_deadband_m: 0.10
+  global:
+    confidence_min: 0.60
+    timeout_sec: 1.5
+  local:
+    confidence_min: 0.60
+    timeout_sec: 1.0
+    depth_timeout_sec: 0.8
+    max_rgb_depth_skew_sec: 0.30
+  stable_frames: 2
+  goal_update_interval_sec: 1.0
+  goal_update_distance_m: 0.25
+  max_linear_velocity: 0.10
+  max_angular_velocity: 0.45
+  kp_linear: 0.5
+  kp_angular: 1.0
+  forward_bearing_limit_rad: 0.35
+  pose_timeout_sec: 1.0
+  command_timeout_sec: 0.4
+  mode_timeout_sec: 0.6
+  switch_hold_sec: 0.5
+vision:
+  global_model: models/global/best.pt
+  local_model: models/local/best.pt
+  webcam_device: 0
+  imgsz: 640
+  confidence: 0.5
+  calibration_file: maps/lab/webcam_calibration.yaml
+  # Discover these names and exact QoS/encoding with ros2 topic info -v.
+  rgb_topic: /robot6/oakd/rgb/image_raw
+  depth_topic: /robot6/oakd/stereo/image_raw
+  camera_info_topic: /robot6/oakd/rgb/camera_info

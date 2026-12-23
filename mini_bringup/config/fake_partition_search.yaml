@@ -1,0 +1,15 @@
+# Synthetic fixture, not measured laboratory coordinates. Never use for hardware.
+enabled: true
+max_duration_sec: 200.0
+scan_min_frames: 2
+scan_dwell_sec: 1.0
+scan_headings_deg: [0, 45, 90, 135, 180, -135, -90, -45]
+prediction_horizon_sec: 2.0
+max_target_speed_mps: 1.0
+history_max_age_sec: 8.0
+webcam_coverage: [[0,0],[3.2,0],[3.2,2.6],[0,2.6]]
+webcam_occlusions: [[[1.62,0.25],[2.95,0.25],[2.95,1.55],[1.62,1.55]]]
+waypoints:
+  - {id: F_CORNER, zone: partition_corner, x: 0.95, y: 2.15, webcam_visibility: unknown, headings_deg: [0, -45, -90]}
+  - {id: F_BEHIND, zone: behind_partition, x: 2.25, y: 1.35, webcam_visibility: blind, headings_deg: [-90, -45, 0, 45, 90, 135, 180, -135]}
+  - {id: F_RIGHT, zone: right_area, x: 2.65, y: 2.05, webcam_visibility: visible, headings_deg: [-90, -45, 0]}

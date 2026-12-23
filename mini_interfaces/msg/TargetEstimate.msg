@@ -1,0 +1,15 @@
+std_msgs/Header header
+string target_id
+bool valid
+bool global_visible
+bool local_visible
+string selected_source
+bool position_valid
+geometry_msgs/Point position
+bool local_valid
+float32 distance_m
+float32 bearing_rad
+bool velocity_valid
+geometry_msgs/Vector3 velocity
+bool moving
+builtin_interfaces/Time last_seen

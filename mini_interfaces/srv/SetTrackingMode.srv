@@ -1,0 +1,5 @@
+# Operator enable/disable; not a velocity command.
+bool enabled
+---
+bool success
+string message

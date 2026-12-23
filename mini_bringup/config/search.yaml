@@ -1,0 +1,19 @@
+# Fill after real SLAM; do not infer coordinates, view or clearance from photo.
+enabled: true
+max_duration_sec: 180.0
+scan_min_frames: 2
+scan_dwell_sec: 2.0
+# Refine measured OAK-D horizontal FOV/overlap. Per-waypoint headings override this.
+scan_headings_deg: [0, 45, 90, 135, 180, -135, -90, -45]
+prediction_horizon_sec: 2.0
+max_target_speed_mps: 1.0
+history_max_age_sec: 8.0
+# Confirm actual visible floor patches; footprint alone is not proof of visibility behind a partition.
+webcam_coverage: []
+webcam_occlusions: []
+# After RViz validation, fill ids/coordinates in map meters:
+# - {id: W_ENTRY, zone: left_start, x: ..., y: ..., webcam_visibility: unknown, headings_deg: [...]}
+# - {id: W_CORNER, zone: partition_corner, x: ..., y: ..., webcam_visibility: blind, headings_deg: [...]}
+# - {id: W_REAR, zone: behind_partition, x: ..., y: ..., webcam_visibility: blind, headings_deg: [...]}
+# webcam_visibility: blind | visible | unknown | auto. Mark only confirmed values.
+waypoints: []

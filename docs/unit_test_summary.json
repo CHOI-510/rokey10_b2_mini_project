@@ -1,0 +1,405 @@
+{
+  "run_kind": "unit",
+  "host": "f534c161e15f",
+  "python": "3.12.16 (main, Dec  8 2026, 22:30:23) [Clang 23.1.3 ]",
+  "git_revision": null,
+  "runtime_s": 3.1045581369999127,
+  "tests_run": 65,
+  "passed": true,
+  "failures": 0,
+  "errors": 0,
+  "skips": 0,
+  "cases": [
+    {
+      "test": "test_contracts.ContractTests.test_all_package_manifests_and_readmes",
+      "status": "PASS",
+      "duration_s": 0.0012654279998969287,
+      "details": null
+    },
+    {
+      "test": "test_contracts.ContractTests.test_config_topic_contract",
+      "status": "PASS",
+      "duration_s": 0.004245698999966407,
+      "details": null
+    },
+    {
+      "test": "test_contracts.ContractTests.test_interface_cmake",
+      "status": "PASS",
+      "duration_s": 0.0004320719999668654,
+      "details": null
+    },
+    {
+      "test": "test_contracts.ContractTests.test_launch_executables_declared",
+      "status": "PASS",
+      "duration_s": 0.003307767000023887,
+      "details": null
+    },
+    {
+      "test": "test_contracts.ContractTests.test_real_and_fake_configs_not_mixed",
+      "status": "PASS",
+      "duration_s": 0.006137064000085957,
+      "details": null
+    },
+    {
+      "test": "test_contracts.ContractTests.test_search_mode_uses_existing_nav2",
+      "status": "PASS",
+      "duration_s": 8.039100021051127e-05,
+      "details": null
+    },
+    {
+      "test": "test_contracts.ContractTests.test_vision_no_hardware_command_publisher",
+      "status": "PASS",
+      "duration_s": 0.00024448000021948246,
+      "details": null
+    },
+    {
+      "test": "test_core.CoreTests.test_both_local_priority",
+      "status": "PASS",
+      "duration_s": 0.22090107799976977,
+      "details": null
+    },
+    {
+      "test": "test_core.CoreTests.test_ctrv_cv",
+      "status": "PASS",
+      "duration_s": 0.001904950000152894,
+      "details": null
+    },
+    {
+      "test": "test_core.CoreTests.test_ctrv_expiration",
+      "status": "PASS",
+      "duration_s": 0.001659208000091894,
+      "details": null
+    },
+    {
+      "test": "test_core.CoreTests.test_ctrv_source_switch",
+      "status": "PASS",
+      "duration_s": 0.0015022329998828354,
+      "details": null
+    },
+    {
+      "test": "test_core.CoreTests.test_ctrv_turn",
+      "status": "PASS",
+      "duration_s": 0.0018459590000929893,
+      "details": null
+    },
+    {
+      "test": "test_core.CoreTests.test_distance_hold_resume",
+      "status": "PASS",
+      "duration_s": 0.46613194300016403,
+      "details": null
+    },
+    {
+      "test": "test_core.CoreTests.test_fault",
+      "status": "PASS",
+      "duration_s": 0.005572913999912998,
+      "details": null
+    },
+    {
+      "test": "test_core.CoreTests.test_follow",
+      "status": "PASS",
+      "duration_s": 0.004502801999933581,
+      "details": null
+    },
+    {
+      "test": "test_core.CoreTests.test_future",
+      "status": "PASS",
+      "duration_s": 0.0039214490002450475,
+      "details": null
+    },
+    {
+      "test": "test_core.CoreTests.test_gate_limit",
+      "status": "PASS",
+      "duration_s": 0.0036593270001503697,
+      "details": null
+    },
+    {
+      "test": "test_core.CoreTests.test_gate_stop",
+      "status": "PASS",
+      "duration_s": 0.005964380000023084,
+      "details": null
+    },
+    {
+      "test": "test_core.CoreTests.test_global",
+      "status": "PASS",
+      "duration_s": 0.198627948000194,
+      "details": null
+    },
+    {
+      "test": "test_core.CoreTests.test_goal",
+      "status": "PASS",
+      "duration_s": 5.3140000090934336e-05,
+      "details": null
+    },
+    {
+      "test": "test_core.CoreTests.test_goal_throttle",
+      "status": "PASS",
+      "duration_s": 0.0037862859999222565,
+      "details": null
+    },
+    {
+      "test": "test_core.CoreTests.test_handoff",
+      "status": "PASS",
+      "duration_s": 0.584857300999829,
+      "details": null
+    },
+    {
+      "test": "test_core.CoreTests.test_idle",
+      "status": "PASS",
+      "duration_s": 0.004845575999752327,
+      "details": null
+    },
+    {
+      "test": "test_core.CoreTests.test_invalid",
+      "status": "PASS",
+      "duration_s": 0.0035582169998633617,
+      "details": null
+    },
+    {
+      "test": "test_core.CoreTests.test_local",
+      "status": "PASS",
+      "duration_s": 0.21536775799995667,
+      "details": null
+    },
+    {
+      "test": "test_core.CoreTests.test_local_loss_global_fallback",
+      "status": "PASS",
+      "duration_s": 0.43466096700012713,
+      "details": null
+    },
+    {
+      "test": "test_core.CoreTests.test_loss",
+      "status": "PASS",
+      "duration_s": 0.2105721560001257,
+      "details": null
+    },
+    {
+      "test": "test_core.CoreTests.test_nav_unavailable",
+      "status": "PASS",
+      "duration_s": 0.006588852999811934,
+      "details": null
+    },
+    {
+      "test": "test_core.CoreTests.test_no_pose",
+      "status": "PASS",
+      "duration_s": 0.007172349000029499,
+      "details": null
+    },
+    {
+      "test": "test_core.CoreTests.test_same_frame_does_not_stabilize",
+      "status": "PASS",
+      "duration_s": 0.007382475000213162,
+      "details": null
+    },
+    {
+      "test": "test_core.CoreTests.test_search_empty",
+      "status": "PASS",
+      "duration_s": 0.0017990810001720092,
+      "details": null
+    },
+    {
+      "test": "test_core.CoreTests.test_search_prioritizes_blind_spot",
+      "status": "PASS",
+      "duration_s": 0.0015267090002453187,
+      "details": null
+    },
+    {
+      "test": "test_core.CoreTests.test_search_scan_sequence",
+      "status": "PASS",
+      "duration_s": 0.0013763860001745343,
+      "details": null
+    },
+    {
+      "test": "test_core.CoreTests.test_stale",
+      "status": "PASS",
+      "duration_s": 0.004001080000307411,
+      "details": null
+    },
+    {
+      "test": "test_core.CoreTests.test_transform",
+      "status": "PASS",
+      "duration_s": 0.0001488289999542758,
+      "details": null
+    },
+    {
+      "test": "test_partition.PartitionTests.test_approach_across_partition",
+      "status": "PASS",
+      "duration_s": 0.045937585000046965,
+      "details": null
+    },
+    {
+      "test": "test_partition.PartitionTests.test_blind_preferred_inside_homography_polygon",
+      "status": "PASS",
+      "duration_s": 0.0441561559996444,
+      "details": null
+    },
+    {
+      "test": "test_partition.PartitionTests.test_both_stale_hold",
+      "status": "PASS",
+      "duration_s": 0.007651840999642445,
+      "details": null
+    },
+    {
+      "test": "test_partition.PartitionTests.test_corner_touch_blocks_ray",
+      "status": "PASS",
+      "duration_s": 0.007830085000023246,
+      "details": null
+    },
+    {
+      "test": "test_partition.PartitionTests.test_fake_target_route_not_teleported",
+      "status": "PASS",
+      "duration_s": 0.009330545000011625,
+      "details": null
+    },
+    {
+      "test": "test_partition.PartitionTests.test_global_only_behind_wall",
+      "status": "PASS",
+      "duration_s": 0.04601946799994039,
+      "details": null
+    },
+    {
+      "test": "test_partition.PartitionTests.test_global_requires_map",
+      "status": "PASS",
+      "duration_s": 0.007724436999978934,
+      "details": null
+    },
+    {
+      "test": "test_partition.PartitionTests.test_initial_search_scan_reacquire",
+      "status": "PASS",
+      "duration_s": 0.05089344800035178,
+      "details": null
+    },
+    {
+      "test": "test_partition.PartitionTests.test_late_canceled_result_cannot_advance_new_plan",
+      "status": "PASS",
+      "duration_s": 0.04784820499980924,
+      "details": null
+    },
+    {
+      "test": "test_partition.PartitionTests.test_local_positive_across_wall_nav_not_follow",
+      "status": "PASS",
+      "duration_s": 0.04693333600016558,
+      "details": null
+    },
+    {
+      "test": "test_partition.PartitionTests.test_local_stale_global_negative_no_scan",
+      "status": "PASS",
+      "duration_s": 0.007809276999978465,
+      "details": null
+    },
+    {
+      "test": "test_partition.PartitionTests.test_loss_and_ctrv_hint",
+      "status": "PASS",
+      "duration_s": 0.0446059409996451,
+      "details": null
+    },
+    {
+      "test": "test_partition.PartitionTests.test_no_false_hold_across_wall",
+      "status": "PASS",
+      "duration_s": 0.04500185599999895,
+      "details": null
+    },
+    {
+      "test": "test_partition.PartitionTests.test_positive_without_metric_not_absence",
+      "status": "PASS",
+      "duration_s": 0.00919248600030187,
+      "details": null
+    },
+    {
+      "test": "test_partition.PartitionTests.test_real_empty_no_motion",
+      "status": "PASS",
+      "duration_s": 0.009728142999847478,
+      "details": null
+    },
+    {
+      "test": "test_partition.PartitionTests.test_route_around_partition",
+      "status": "PASS",
+      "duration_s": 0.0450874670000303,
+      "details": null
+    },
+    {
+      "test": "test_partition.PartitionTests.test_search_requires_map",
+      "status": "PASS",
+      "duration_s": 0.007924072000150773,
+      "details": null
+    },
+    {
+      "test": "test_partition.PartitionTests.test_search_timeout_latches_until_reacquire_or_restart",
+      "status": "PASS",
+      "duration_s": 0.04698522300031982,
+      "details": null
+    },
+    {
+      "test": "test_partition.PartitionTests.test_unknown_occupied_and_rotated_origin",
+      "status": "PASS",
+      "duration_s": 0.0073706729999685194,
+      "details": null
+    },
+    {
+      "test": "test_partition.PartitionTests.test_unreachable_and_occupied_waypoints_filtered",
+      "status": "PASS",
+      "duration_s": 0.04529603799983306,
+      "details": null
+    },
+    {
+      "test": "test_partition.PartitionTests.test_wall_blocks_direct_vision",
+      "status": "PASS",
+      "duration_s": 0.007871122999858926,
+      "details": null
+    },
+    {
+      "test": "test_partition.PartitionTests.test_wrong_class_negative_invalid",
+      "status": "PASS",
+      "duration_s": 0.006407891999970161,
+      "details": null
+    },
+    {
+      "test": "test_recorder.RecorderTests.test_active_checkpoint",
+      "status": "PASS",
+      "duration_s": 0.002436407999994117,
+      "details": null
+    },
+    {
+      "test": "test_recorder.RecorderTests.test_fault_and_interrupted_shutdown",
+      "status": "PASS",
+      "duration_s": 0.001845789000071818,
+      "details": null
+    },
+    {
+      "test": "test_recorder.RecorderTests.test_mode_and_state_seconds",
+      "status": "PASS",
+      "duration_s": 0.002102372000081232,
+      "details": null
+    },
+    {
+      "test": "test_recorder.RecorderTests.test_repeated_trials_never_auto_success",
+      "status": "PASS",
+      "duration_s": 0.0020229930000823515,
+      "details": null
+    },
+    {
+      "test": "test_recorder.RecorderTests.test_runtime_stats_and_missing_values",
+      "status": "PASS",
+      "duration_s": 0.001583836000008887,
+      "details": null
+    },
+    {
+      "test": "test_recorder.RecorderTests.test_search_reacquisition",
+      "status": "PASS",
+      "duration_s": 0.0017817279999690072,
+      "details": null
+    },
+    {
+      "test": "test_recorder.RecorderTests.test_session_unique_and_raw_csv",
+      "status": "PASS",
+      "duration_s": 0.002985341000112385,
+      "details": null
+    },
+    {
+      "test": "test_recorder.RecorderTests.test_unique_observation_samples",
+      "status": "PASS",
+      "duration_s": 0.0015387720000035188,
+      "details": null
+    }
+  ],
+  "runner_error": null
+}
